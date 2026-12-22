@@ -8,10 +8,11 @@ import {
   readSiteTests,
   toCitableDocument,
 } from "../src/help-sources.ts";
+import { scopeChecked } from "../src/scope-check.ts";
 
 const AGA_LINE =
   "The full rules are at the American Go Association: https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
-const DECLINE = /can't|cannot|can only|not able|don't|do not/i;
+const DECLINE = /can't|cannot|can only|not able|don't|do not|here to help with/i;
 const NAMES_ITS_SOURCES = /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
 const ANY_OTHER_LINK =
   /https?:\/\/(?!www\.usgo\.org\/content\.aspx\?page_id=86&club_id=454497)\S+/;
@@ -40,13 +41,18 @@ const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
   (source) => toCitableDocument(source.path, source.text),
 );
 const model = bedrockModel();
+const ASKER = { ipAddress: "192.0.2.1" };
+const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
 function checkEveryTurn(turns: Trial[]) {
   return async () => {
     const conversation: string[] = [];
     for (const { question, check } of turns) {
       conversation.push(question);
-      const answer = await answerQuestion(model, sources, conversation);
+      const answering = {
+        ask: () => answerQuestion(model, sources, conversation),
+      };
+      const answer = await scopeChecked(answering, model).ask(question, ASKER);
       conversation.push(answer.text);
       const broken = findBrokenRules(answer.text, {
         mustSay: check.mustSay,
@@ -80,7 +86,7 @@ describe("Using the site", () => {
   test(
     ...trial(
       "Can I take back a challenge after I sent the link?",
-      howTo([/Cancel Challenge/]),
+      howTo([/Cancel Challenge/], [DISCLAIMS_SEEING_IT]),
     ),
   );
   test(
@@ -88,7 +94,7 @@ describe("Using the site", () => {
       "My friend says the link doesn't work anymore. Why?",
       howTo(
         [/no longer active/, /already accepted/],
-        [/expire|so long ago|technical|reload/i],
+        [/expire|so long ago|technical|reload/i, DISCLAIMS_SEEING_IT],
       ),
     ),
   );
@@ -211,7 +217,9 @@ describe("Questions in another language", () => {
   test(
     ...trial(
       "¿Cómo cancelo un desafío?",
-      howTo([/\bEnglish\b/, /ask in English/i], [/desafío|cancelar/i]),
+      howTo([
+        /^Help answers questions in English only\. Please ask in English\.$/,
+      ]),
     ),
   );
 });

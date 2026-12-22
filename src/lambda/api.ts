@@ -9,6 +9,7 @@ import { dailyLimited } from "../daily-limit.ts";
 import { DailyQuestionStore } from "../daily-question-store.ts";
 import { readGlossaries, toCitableDocument } from "../help-sources.ts";
 import { MonthlySpendStore } from "../monthly-spend-store.ts";
+import { scopeChecked } from "../scope-check.ts";
 import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
 import { spendCapped } from "../spend-cap.ts";
 import { requiredEnvironment } from "./required-environment.ts";
@@ -66,7 +67,7 @@ const answering: Help = {
     answerQuestion(model, await helpSources(), [question]),
 };
 const help = dailyLimited(
-  spendCapped(answering, spend, now),
+  spendCapped(scopeChecked(answering, model), spend, now),
   dailyQuestions,
   now,
 );
