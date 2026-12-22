@@ -36,6 +36,24 @@ describe("The deployed Help", () => {
     );
   });
 
+  test("answers a follow-up in light of the signed earlier answer", async () => {
+    const question = "What's komi and how much is it?";
+    const first = (await (await askQuestion({ question })).json()) as {
+      answer: string;
+      signature: string;
+    };
+
+    const response = await askQuestion({
+      question: "Why is there a half point in it?",
+      earlierAnswers: [{ question, ...first }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { answer: string }).answer).toMatch(
+      /tie/i,
+    );
+  });
+
   test("refuses an empty question", async () => {
     const response = await askQuestion({ question: "" });
 

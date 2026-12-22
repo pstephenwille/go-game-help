@@ -99,3 +99,35 @@ describe("Help under its $5 monthly spend cap", () => {
     });
   });
 });
+
+describe("A follow-up question under the spend cap", () => {
+  test("reaches Help with its earlier answers", async () => {
+    const { spend } = spendSoFar(0);
+    const earlierSent: unknown[] = [];
+    const help = {
+      async ask(
+        _question: string,
+        _asker: unknown,
+        earlier?: unknown,
+      ): Promise<HelpAnswer> {
+        earlierSent.push(earlier);
+        return {
+          text: "An answer.",
+          uncitedClaims: [],
+          usage: { input_tokens: 0, output_tokens: 0 },
+        };
+      },
+    };
+    const earlier = [
+      { question: "What is Komi?", answer: "7.5 points for White." },
+    ];
+
+    await spendCapped(help, spend, () => DECEMBER).ask(
+      "Why 7.5?",
+      ASKER,
+      earlier,
+    );
+
+    expect(earlierSent).toEqual([earlier]);
+  });
+});

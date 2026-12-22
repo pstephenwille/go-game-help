@@ -1,6 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, test } from "vitest";
-import { answerQuestion, type HelpModel } from "../src/answer-question.ts";
+import {
+  answerQuestion,
+  conversationOf,
+  type HelpModel,
+} from "../src/answer-question.ts";
 import { toCitableDocument } from "../src/help-sources.ts";
 
 const glossary = toCitableDocument(
@@ -171,6 +175,29 @@ describe("A follow-up question", () => {
         role: "user",
         content: [{ type: "text", text: tagged("Where is that on my phone?") }],
       },
+    ]);
+  });
+});
+
+describe("The conversation sent to the model", () => {
+  test("is the earlier questions and answers, oldest first, then the new question", () => {
+    const earlier = [
+      {
+        question: "How do I challenge a friend?",
+        answer: "Press Challenge a friend.",
+      },
+      {
+        question: "Can I pick the Board Size?",
+        answer: "Yes: 9×9, 13×13 or 19×19.",
+      },
+    ];
+
+    expect(conversationOf(earlier, "Where is that on my phone?")).toEqual([
+      "How do I challenge a friend?",
+      "Press Challenge a friend.",
+      "Can I pick the Board Size?",
+      "Yes: 9×9, 13×13 or 19×19.",
+      "Where is that on my phone?",
     ]);
   });
 });

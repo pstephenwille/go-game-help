@@ -1,6 +1,6 @@
 {
   "name": "@pstephenwille/go-game-help",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Help's contract: how the site asks Help a question (go-game-domain ADR 0019).",
   "type": "module",
   "packageManager": "pnpm@12.11.2",

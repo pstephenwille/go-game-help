@@ -82,8 +82,8 @@ function shownText(answer: string, labels: Labels): string {
 /** A second, small call labels each answer, because instructions alone don't keep every answer in scope. */
 export function scopeChecked(help: Help, checker: HelpModel): Help {
   return {
-    async ask(question, asker) {
-      const answer = await help.ask(question, asker);
+    async ask(question, asker, earlier) {
+      const answer = await help.ask(question, asker, earlier);
       const reply = await checker.create({
         model: HELP_MODEL.id,
         max_tokens: CHECK_CAP_TOKENS,

@@ -1,6 +1,8 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { Hono } from "hono";
 import type { HelpAnswer } from "./answer-question.ts";
+import { signAnswer } from "./answer-signature.ts";
+import { readEarlierAnswers } from "./earlier-answers.ts";
 import { HelpProblem } from "./help-problem.ts";
 import { findQuestionProblem, normalizedQuestion } from "./question-check.ts";
 
@@ -10,8 +12,18 @@ export interface Asker {
   browserId?: string;
 }
 
+/** An earlier question and the answer Help gave it, in the same conversation. */
+export interface Exchange {
+  question: string;
+  answer: string;
+}
+
 export interface Help {
-  ask(question: string, asker: Asker): Promise<HelpAnswer>;
+  ask(
+    question: string,
+    asker: Asker,
+    earlier?: Exchange[],
+  ): Promise<HelpAnswer>;
 }
 
 const LONGEST_QUESTION = 500;
@@ -37,7 +49,7 @@ interface Environment {
 
 const BROWSER_ID_HEADER = "help-browser-id";
 
-export function createApp(help: Help) {
+export function createApp(help: Help, signingKey: string) {
   const app = new Hono<Environment>();
 
   app.post("/questions", async (context) => {
@@ -47,8 +59,16 @@ export function createApp(help: Help) {
     };
     const browserId = context.req.header(BROWSER_ID_HEADER);
     if (browserId) asker.browserId = browserId;
-    const answer = await help.ask(readQuestion(body), asker);
-    return context.json({ answer: answer.text });
+    const question = readQuestion(body);
+    const earlier = readEarlierAnswers(
+      (body as { earlierAnswers?: unknown } | null)?.earlierAnswers,
+      signingKey,
+    );
+    const answer = await help.ask(question, asker, earlier);
+    return context.json({
+      answer: answer.text,
+      signature: signAnswer(signingKey, question, answer.text),
+    });
   });
 
   app.onError((error, context) => {
