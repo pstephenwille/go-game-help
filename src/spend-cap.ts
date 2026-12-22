@@ -11,13 +11,22 @@ export interface MonthlySpend {
 
 const MONTHLY_CAP_IN_MICRODOLLARS = 5_000_000;
 
-/** A price per million tokens is also the cost in microdollars of one token. */
+/**
+ * A price per million tokens is also the cost in microdollars of one token.
+ * A prompt over the long-prompt size, cached parts included, is charged the higher prices for every token.
+ */
 export function costInMicrodollars(usage: HelpAnswer["usage"]): number {
-  const prices = HELP_MODEL.dollarsPerMillionTokens;
+  const cacheWrites = usage.cache_creation_input_tokens ?? 0;
+  const cacheReads = usage.cache_read_input_tokens ?? 0;
+  const promptTokens = usage.input_tokens + cacheWrites + cacheReads;
+  const prices =
+    promptTokens > HELP_MODEL.longPromptTokens
+      ? HELP_MODEL.longPromptDollarsPerMillionTokens
+      : HELP_MODEL.dollarsPerMillionTokens;
   return Math.round(
     usage.input_tokens * prices.input +
-      (usage.cache_creation_input_tokens ?? 0) * prices.cacheWrite +
-      (usage.cache_read_input_tokens ?? 0) * prices.cacheRead +
+      cacheWrites * prices.cacheWrite +
+      cacheReads * prices.cacheRead +
       usage.output_tokens * prices.output,
   );
 }

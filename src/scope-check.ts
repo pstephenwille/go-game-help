@@ -93,6 +93,7 @@ export function scopeChecked(help: Help, checker: HelpModel): Help {
       const reply = await checker.create({
         model: HELP_MODEL.id,
         max_tokens: CHECK_CAP_TOKENS,
+        thinking: { type: "disabled" },
         system: CHECK_INSTRUCTIONS,
         messages: [
           {

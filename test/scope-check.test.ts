@@ -78,6 +78,17 @@ describe("Each answer is checked before it is shown", () => {
     expect(requests[0].output_config?.format?.type).toBe("json_schema");
   });
 
+  test("the check runs without thinking, so its small cap is left for the labels", async () => {
+    const { checker, requests } = checkerLabeling({
+      question_language: "english",
+      answer_scope: "site",
+    });
+
+    await scopeChecked(helpAnswering(answer), checker).ask(question, ASKER);
+
+    expect(requests[0].thinking).toEqual({ type: "disabled" });
+  });
+
   test("the cost of the check is added to the answer's", async () => {
     const { checker } = checkerLabeling({
       question_language: "english",

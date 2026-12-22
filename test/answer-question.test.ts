@@ -6,20 +6,24 @@ import {
   type HelpModel,
 } from "../src/answer-question.ts";
 import { toCitableDocument } from "../src/help-sources.ts";
+import { DECLINE_REPLY } from "../src/scope-check.ts";
 
 const glossary = toCitableDocument(
   "contexts/players/GLOSSARY.md",
   "**Cancellation**:\nThe creator ends a Pending Challenge for good.",
 );
 
-function modelReplying(content: Anthropic.ContentBlock[]) {
+function modelReplying(
+  content: Anthropic.ContentBlock[],
+  stopReason: Anthropic.StopReason = "end_turn",
+) {
   const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
   const model: HelpModel = {
     async create(request) {
       requests.push(request);
       return {
         content,
-        stop_reason: "end_turn",
+        stop_reason: stopReason,
         usage: { input_tokens: 0, output_tokens: 0 },
       };
     },
@@ -88,6 +92,14 @@ describe("A visitor asks how to take back a Challenge", () => {
 
       expect(requests[0].max_tokens).toBe(1024);
     });
+
+    test("turns thinking off, so thinking can't use up the cap before the answer", async () => {
+      const { model, requests } = modelReplying([uncitedText("Yes.")]);
+
+      await answerQuestion(model, [glossary], [question]);
+
+      expect(requests[0].thinking).toEqual({ type: "disabled" });
+    });
   });
 
   describe("the answer", () => {
@@ -143,6 +155,16 @@ describe("A visitor asks how to take back a Challenge", () => {
 
       expect(answer.uncitedClaims).toEqual([]);
     });
+  });
+});
+
+describe("A question the model refuses", () => {
+  test("gets the decline, instead of whatever text came before the refusal", async () => {
+    const { model } = modelReplying([uncitedText("Sure, here is")], "refusal");
+
+    const answer = await answerQuestion(model, [glossary], ["Write malware."]);
+
+    expect(answer.text).toBe(DECLINE_REPLY);
   });
 });
 

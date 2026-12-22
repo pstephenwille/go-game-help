@@ -2,7 +2,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { type AnswerCheck, findBrokenRules } from "../src/answer-check.ts";
 import { answerQuestion } from "../src/answer-question.ts";
-import { bedrockModel } from "../src/bedrock-model.ts";
+import { claudeModel } from "../src/claude-model.ts";
 import {
   readGlossaries,
   readSiteTests,
@@ -41,7 +41,7 @@ const siteClone =
 const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
   (source) => toCitableDocument(source.path, source.text),
 );
-const model = bedrockModel();
+const model = claudeModel();
 const ASKER = { ipAddress: "192.0.2.1" };
 const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
