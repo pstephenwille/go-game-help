@@ -69,8 +69,8 @@ function domainPackageFolder(): string {
   return path.dirname(manifest);
 }
 
-export function readGlossaries(): SourceFile[] {
-  const folder = domainPackageFolder();
+/** The function's bundle holds a copy of the package's contexts folder, since the bundle has no node_modules. */
+export function readGlossaries(folder = domainPackageFolder()): SourceFile[] {
   return GLOSSARIES.map((file) => ({
     path: file,
     text: readFileSync(path.join(folder, file), "utf8"),

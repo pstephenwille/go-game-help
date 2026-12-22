@@ -112,4 +112,20 @@ describe("The glossaries", () => {
     ]);
     expect(glossaries[0].text).toContain("**Komi**");
   });
+
+  test("can be read from a copy of the package's glossaries, as bundled with the function", () => {
+    const bundle = mkdtempSync(path.join(tmpdir(), "bundle-"));
+    for (const context of ["gameplay", "players"]) {
+      mkdirSync(path.join(bundle, "contexts", context), { recursive: true });
+      writeFileSync(
+        path.join(bundle, "contexts", context, "GLOSSARY.md"),
+        `**${context}**`,
+      );
+    }
+
+    expect(readGlossaries(bundle).map((source) => source.text)).toEqual([
+      "**gameplay**",
+      "**players**",
+    ]);
+  });
 });

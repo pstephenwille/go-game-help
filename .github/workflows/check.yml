@@ -2,8 +2,7 @@ name: Check
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -24,5 +23,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: shellcheck infra/aws-account/*.sh
+      - name: Install SST types for the infrastructure typecheck
+        run: pnpm sst install --stage dev
       - run: pnpm check
       - run: pnpm test
