@@ -3,6 +3,14 @@ const PROBLEMS = {
     status: 400,
     title: "Ask a question of 1 to 500 characters",
   },
+  "not-in-english": {
+    status: 400,
+    title: "Help answers questions in English only",
+  },
+  "not-plain-text": {
+    status: 400,
+    title: "Ask in plain words, without code or encoded text",
+  },
   "daily-limit-reached": {
     status: 429,
     title: "You have asked Help 20 questions today",
