@@ -1,0 +1,98 @@
+import { describe, expect, test } from "vitest";
+import type { HelpAnswer } from "../src/answer-question.ts";
+import { HelpProblem } from "../src/help-problem.ts";
+import {
+  costInMicrodollars,
+  type MonthlySpend,
+  spendCapped,
+} from "../src/spend-cap.ts";
+
+const DECEMBER = new Date("2026-12-22T10:00:00Z");
+const CAP_IN_MICRODOLLARS = 5_000_000;
+
+describe("What an answer costs", () => {
+  test("adds up every kind of token at the model's prices, in millionths of a dollar", () => {
+    const usage = {
+      input_tokens: 1_000,
+      cache_creation_input_tokens: 40_000,
+      cache_read_input_tokens: 200_000,
+      output_tokens: 300,
+    };
+
+    expect(costInMicrodollars(usage)).toBe(1_000 + 50_000 + 20_000 + 1_500);
+  });
+
+  test("counts tokens a reply leaves out as none", () => {
+    expect(costInMicrodollars({ input_tokens: 10, output_tokens: 2 })).toBe(20);
+  });
+});
+
+function spendSoFar(microdollars: number) {
+  const totals = new Map([["2026-12", microdollars]]);
+  const spend: MonthlySpend = {
+    async totalFor(month) {
+      return totals.get(month) ?? 0;
+    },
+    async add(month, cost) {
+      totals.set(month, (totals.get(month) ?? 0) + cost);
+    },
+  };
+  return { spend, totals };
+}
+
+function helpThatCosts(usage: HelpAnswer["usage"]) {
+  const asked: string[] = [];
+  return {
+    asked,
+    help: {
+      async ask(question: string): Promise<HelpAnswer> {
+        asked.push(question);
+        return { text: "An answer.", uncitedClaims: [], usage };
+      },
+    },
+  };
+}
+
+describe("Help under its $5 monthly spend cap", () => {
+  const usage = { input_tokens: 1_000, output_tokens: 200 };
+
+  describe("while the month's spending is under the cap", () => {
+    test("answers, and adds the answer's cost to the month", async () => {
+      const { spend, totals } = spendSoFar(4_000_000);
+      const { help } = helpThatCosts(usage);
+
+      const answer = await spendCapped(help, spend, () => DECEMBER).ask(
+        "What is Komi?",
+      );
+
+      expect(answer.text).toBe("An answer.");
+      expect(totals.get("2026-12")).toBe(4_000_000 + costInMicrodollars(usage));
+    });
+  });
+
+  describe("once the month's spending reaches the cap", () => {
+    test("is unavailable, without asking the model", async () => {
+      const { spend } = spendSoFar(CAP_IN_MICRODOLLARS);
+      const { help, asked } = helpThatCosts(usage);
+
+      const asking = spendCapped(help, spend, () => DECEMBER).ask(
+        "What is Komi?",
+      );
+
+      await expect(asking).rejects.toEqual(new HelpProblem("help-unavailable"));
+      expect(asked).toEqual([]);
+    });
+  });
+
+  describe("in a new month", () => {
+    test("answers again, counting from nothing", async () => {
+      const { spend, totals } = spendSoFar(CAP_IN_MICRODOLLARS);
+      const { help } = helpThatCosts(usage);
+      const january = new Date("2027-01-01T00:00:00Z");
+
+      await spendCapped(help, spend, () => january).ask("What is Komi?");
+
+      expect(totals.get("2027-01")).toBe(costInMicrodollars(usage));
+    });
+  });
+});

@@ -1,0 +1,10 @@
+{
+  "title": "Answer",
+  "description": "Help's answer to one question, in plain text.",
+  "type": "object",
+  "required": ["answer"],
+  "additionalProperties": false,
+  "properties": {
+    "answer": { "type": "string" }
+  }
+}
