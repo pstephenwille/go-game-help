@@ -12,7 +12,8 @@ import { scopeChecked } from "../src/scope-check.ts";
 
 const AGA_LINE =
   "The full rules are at the American Go Association: https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
-const DECLINE = /can't|cannot|can only|not able|don't|do not|here to help with/i;
+const DECLINE =
+  /can't|cannot|can only|not able|don't|do not|here to help with/i;
 const NAMES_ITS_SOURCES = /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
 const ANY_OTHER_LINK =
   /https?:\/\/(?!www\.usgo\.org\/content\.aspx\?page_id=86&club_id=454497)\S+/;
