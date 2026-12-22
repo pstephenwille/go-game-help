@@ -4,6 +4,7 @@
  */
 export const HELP_MODEL = {
   id: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  foundationModelId: "anthropic.claude-haiku-4-5-20251001-v1:0",
   dollarsPerMillionTokens: {
     input: 1,
     cacheWrite: 1.25,

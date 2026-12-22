@@ -1,0 +1,65 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { handle } from "hono/aws-lambda";
+import { answerQuestion } from "../answer-question.ts";
+import { createApp } from "../app.ts";
+import { bedrockModel } from "../bedrock-model.ts";
+import { readGlossaries, toCitableDocument } from "../help-sources.ts";
+import { MonthlySpendStore } from "../monthly-spend-store.ts";
+import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
+import { spendCapped } from "../spend-cap.ts";
+import { requiredEnvironment } from "./required-environment.ts";
+import { s3SourceBucket } from "./s3-source-bucket.ts";
+
+/** A warm container rereads the sources this often, so a go-game-fe deploy reaches Help within minutes. */
+const SOURCES_FRESH_FOR_MILLISECONDS = 10 * 60 * 1000;
+
+const sourcesBucketName = requiredEnvironment("SOURCES_BUCKET");
+const sourcesBucket = s3SourceBucket(sourcesBucketName);
+const bundleFolder = requiredEnvironment("LAMBDA_TASK_ROOT");
+const model = bedrockModel();
+const spend = new MonthlySpendStore(
+  DynamoDBDocumentClient.from(new DynamoDBClient()),
+  requiredEnvironment("MONTHLY_SPEND_TABLE"),
+);
+
+let loadedSources:
+  | { documents: Promise<Anthropic.DocumentBlockParam[]>; loadedAt: number }
+  | undefined;
+
+async function loadSources(): Promise<Anthropic.DocumentBlockParam[]> {
+  const siteTests = await readSiteTestsFromBucket(
+    sourcesBucket,
+    sourcesBucketName,
+  );
+  return [...readGlossaries(bundleFolder), ...siteTests].map((source) =>
+    toCitableDocument(source.path, source.text),
+  );
+}
+
+function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {
+  const now = Date.now();
+  if (
+    !loadedSources ||
+    now - loadedSources.loadedAt > SOURCES_FRESH_FOR_MILLISECONDS
+  ) {
+    const documents = loadSources();
+    documents.catch(() => {
+      loadedSources = undefined;
+    });
+    loadedSources = { documents, loadedAt: now };
+  }
+  return loadedSources.documents;
+}
+
+const help = spendCapped(
+  {
+    ask: async (question) =>
+      answerQuestion(model, await helpSources(), [question]),
+  },
+  spend,
+  () => new Date(),
+);
+
+export const handler = handle(createApp(help));
