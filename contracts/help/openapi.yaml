@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Help
-  version: 0.2.0
+  version: 0.3.0
   description: Answers questions about using the site and about the Rules as played here. Open to anyone, signed in or not.
 paths:
   /questions:
@@ -39,7 +39,9 @@ paths:
               schema:
                 $ref: ./schemas/answer.schema.json
         "400":
-          description: The question is missing, empty or longer than 500 characters (invalid-question)
+          description: >-
+            The question is missing, empty or longer than 500 characters (invalid-question), has letters outside
+            the Latin alphabet (not-in-english), or holds hidden characters, encoded text or code (not-plain-text)
           content:
             application/problem+json:
               schema:

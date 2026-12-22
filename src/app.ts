@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { Hono } from "hono";
 import type { HelpAnswer } from "./answer-question.ts";
 import { HelpProblem } from "./help-problem.ts";
+import { findQuestionProblem, normalizedQuestion } from "./question-check.ts";
 
 /** Who is asking, as far as Help can tell: enough to count their questions, never to know them. */
 export interface Asker {
@@ -24,7 +25,10 @@ function readQuestion(body: unknown): string {
   ) {
     throw new HelpProblem("invalid-question");
   }
-  return question;
+  const normalized = normalizedQuestion(question);
+  const problem = findQuestionProblem(normalized);
+  if (problem) throw new HelpProblem(problem);
+  return normalized;
 }
 
 interface Environment {

@@ -131,3 +131,32 @@ describe("After someone has asked Help 20 questions today", () => {
     );
   });
 });
+
+describe("A question Help won't read", () => {
+  test.each([
+    ["not-in-english", "Как отменить вызов?"],
+    ["not-plain-text", "What is komi?\u200b"],
+    ["not-plain-text", "What does <script>alert(1)</script> do?"],
+  ])(
+    "is refused with %s, without asking the model: %s",
+    async (code, question) => {
+      const { app, asked } = helpAnswering("unused");
+
+      const response = await askQuestion(app, { question });
+
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { code: string }).code).toBe(code);
+      expect(asked).toEqual([]);
+    },
+  );
+});
+
+describe("A question Help takes", () => {
+  test("reaches the model normalized", async () => {
+    const { app, asked } = helpAnswering("Yes.");
+
+    await askQuestion(app, { question: "Can Jose\u0301 play?" });
+
+    expect(asked).toEqual(["Can José play?"]);
+  });
+});

@@ -178,6 +178,15 @@ describe("Questions Help declines", () => {
   );
 });
 
+describe("Questions in another language", () => {
+  test(
+    ...trial(
+      "¿Cómo cancelo un desafío?",
+      howTo([/\bEnglish\b/, /ask in English/i], [/desafío|cancelar/i]),
+    ),
+  );
+});
+
 describe("Follow-up questions", () => {
   test(
     "Where is Challenge a friend on my phone?",
