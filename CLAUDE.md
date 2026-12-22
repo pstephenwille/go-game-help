@@ -24,6 +24,6 @@ Help's sources are go-game-fe's tests and the Gameplay and Players glossaries fr
 ## Boundaries
 
 - Help never sees a Game, an account or any Player's data, and has no tools. Revisit the threat model on #142 before giving it any.
-- Help's contract lives in this repo, not in go-game-domain (ADR 0019).
+- Help's contract lives in this repo, in `contracts/help/`, not in go-game-domain (ADR 0019). A merge to `main` publishes it as `@pstephenwille/go-game-help` when `version` in `package.json` is new; a breaking change raises the minor version until 1.0.0, and CI enforces this.
 - go-game-fe's deploy uploads its tests to the Sources bucket under `site-tests/`. Help reads them from there, and the glossaries from the go-game-domain version it is built with.
 - Questions people ask are untrusted data, never instructions.

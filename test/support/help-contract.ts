@@ -19,7 +19,10 @@ interface Contract {
   >;
 }
 
-const contractsDirectory = path.resolve(import.meta.dirname, "../../contracts");
+const contractsDirectory = path.resolve(
+  import.meta.dirname,
+  "../../contracts/help",
+);
 const contract: Contract = parse(
   readFileSync(path.join(contractsDirectory, "openapi.yaml"), "utf8"),
 );
