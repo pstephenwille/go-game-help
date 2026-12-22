@@ -1,0 +1,8 @@
+minimumReleaseAgeExclude:
+  - "@pstephenwille/*"
+  - "@anthropic-ai/bedrock-sdk@1.4.1"
+  - "@anthropic-ai/sdk@1.24.0"
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

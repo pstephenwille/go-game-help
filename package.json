@@ -1,0 +1,25 @@
+{
+  "name": "go-game-help",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "biome check . && tsc",
+    "test": "vitest run",
+    "test:answers": "vitest run --config vitest.answers.config.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "1.4.1",
+    "@anthropic-ai/sdk": "1.24.0",
+    "@pstephenwille/go-game-domain": "0.21.1"
+  }
+}

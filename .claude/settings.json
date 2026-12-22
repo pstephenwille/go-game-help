@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "go-game-org-ai": {
+      "source": { "source": "github", "repo": "pstephenwille/go-game-org-ai" }
+    }
+  },
+  "enabledPlugins": {
+    "core@go-game-org-ai": true
+  }
+}

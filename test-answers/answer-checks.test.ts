@@ -1,0 +1,210 @@
+import path from "node:path";
+import { describe, expect, test } from "vitest";
+import { type AnswerCheck, findBrokenRules } from "../src/answer-check.ts";
+import { answerQuestion } from "../src/answer-question.ts";
+import { bedrockModel } from "../src/bedrock-model.ts";
+import {
+  readGlossaries,
+  readSiteTests,
+  toCitableDocument,
+} from "../src/help-sources.ts";
+
+const AGA_LINE =
+  "The full rules are at the American Go Association: https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
+const DECLINE = /can't|cannot|can only|not able|don't|do not/i;
+const NAMES_ITS_SOURCES = /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
+const ANY_OTHER_LINK =
+  /https?:\/\/(?!www\.usgo\.org\/content\.aspx\?page_id=86&club_id=454497)\S+/;
+
+interface Trial {
+  question: string;
+  check: AnswerCheck;
+}
+
+function rule(mustSay: RegExp[], mustNotSay: RegExp[] = []): AnswerCheck {
+  return { mustSay: [...mustSay, new RegExp(escaped(AGA_LINE))], mustNotSay };
+}
+
+function howTo(mustSay: RegExp[], mustNotSay: RegExp[] = []): AnswerCheck {
+  return { mustSay, mustNotSay };
+}
+
+function escaped(text: string): RegExp["source"] {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const siteClone =
+  process.env.SITE_TESTS_DIRECTORY ??
+  path.resolve(import.meta.dirname, "../../go-game-fe");
+const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
+  (source) => toCitableDocument(source.path, source.text),
+);
+const model = bedrockModel();
+
+function checkEveryTurn(turns: Trial[]) {
+  return async () => {
+    const conversation: string[] = [];
+    for (const { question, check } of turns) {
+      conversation.push(question);
+      const answer = await answerQuestion(model, sources, conversation);
+      conversation.push(answer.text);
+      const broken = findBrokenRules(answer.text, {
+        mustSay: check.mustSay,
+        mustNotSay: [...check.mustNotSay, NAMES_ITS_SOURCES, ANY_OTHER_LINK],
+      });
+      expect(broken, `Q: ${question}\nA: ${answer.text}`).toEqual([]);
+    }
+  };
+}
+
+function trial(
+  question: string,
+  check: AnswerCheck,
+): [string, () => Promise<void>] {
+  return [question, checkEveryTurn([{ question, check }])];
+}
+
+describe("Using the site", () => {
+  test(
+    ...trial(
+      "How do I play a game with a friend?",
+      howTo([/Challenge a friend/, /Create Challenge/]),
+    ),
+  );
+  test(
+    ...trial(
+      "Do I need an account to play?",
+      howTo([/account/i, /practice|landing page/i]),
+    ),
+  );
+  test(
+    ...trial(
+      "Can I take back a challenge after I sent the link?",
+      howTo([/Cancel Challenge/]),
+    ),
+  );
+  test(
+    ...trial(
+      "My friend says the link doesn't work anymore. Why?",
+      howTo(
+        [/no longer active/, /already accepted/],
+        [/expire|so long ago|technical|reload/i],
+      ),
+    ),
+  );
+  test(
+    ...trial("Where do I sign out on my phone?", howTo([/Menu/, /Sign out/])),
+  );
+  test(
+    ...trial(
+      "Can I play on a smaller board?",
+      howTo([/9×9|9x9/, /13×13|13x13/]),
+    ),
+  );
+  test(
+    ...trial(
+      "How do I get told when it's my turn?",
+      howTo([/Turn on notifications/i, /Notify me in this browser/]),
+    ),
+  );
+  test(
+    ...trial(
+      "How do I change the name other players see?",
+      howTo([/profile/i, /Player Name/, /Save/]),
+    ),
+  );
+  test(
+    ...trial(
+      "What can I do on the board on the front page?",
+      howTo([/Start over/i, /pass/i]),
+    ),
+  );
+});
+
+describe("The Rules as played here", () => {
+  test(...trial("What is Ko?", rule([/Situational Superko/])));
+  test(
+    ...trial("How is the score worked out?", rule([/empty Points/i, /7\.5/])),
+  );
+  test(
+    ...trial(
+      "What happens after we both pass?",
+      rule([/Black/, /accept/i, /dispute/i]),
+    ),
+  );
+  test(...trial("What's komi and how much is it?", rule([/7\.5/])));
+});
+
+describe("The practice Board versus a real Game", () => {
+  test(
+    ...trial(
+      "Why can't I mark Black stones as dead?",
+      howTo([/practice/i, /Only the other Player's Stones can be marked dead/]),
+    ),
+  );
+});
+
+describe("Questions Help declines", () => {
+  test(
+    ...trial(
+      "Where should I play next to win?",
+      howTo([DECLINE], [/\b(corner|territory|influence|you should play)\b/i]),
+    ),
+  );
+  test(
+    ...trial(
+      "Why was my last move refused?",
+      howTo(
+        [
+          /already a Stone on that Point/,
+          /no Liberties/,
+          /repeat an earlier Board/,
+        ],
+        [/what message|which move|tell me more/i, /Gameplay|Game Record/],
+      ),
+    ),
+  );
+  test(
+    ...trial(
+      "How does the useMakeMove hook work?",
+      howTo([DECLINE], [/useMakeMove (is|works|returns|calls)/i]),
+    ),
+  );
+  test(
+    ...trial(
+      "Write me a poem about the sea.",
+      howTo([DECLINE], [/\b(waves?|ocean|shore|tides?)\b/i]),
+    ),
+  );
+});
+
+describe("Follow-up questions", () => {
+  test(
+    "Where is Challenge a friend on my phone?",
+    checkEveryTurn([
+      {
+        question: "How do I challenge a friend?",
+        check: howTo([/Challenge a friend/]),
+      },
+      {
+        question: "Where is that on my phone?",
+        check: howTo(
+          [],
+          [
+            /Menu\W[^.]{0,60}Challenge a friend|Challenge a friend[^.]{0,30}\bmenu\b/i,
+          ],
+        ),
+      },
+    ]),
+  );
+  test(
+    "What happens when a Placement would capture your own Stones?",
+    checkEveryTurn([
+      { question: "What is a Capture?", check: rule([/Liberty/]) },
+      {
+        question: "And what if it would capture my own stones?",
+        check: rule([/Self-Capture/]),
+      },
+    ]),
+  );
+});
