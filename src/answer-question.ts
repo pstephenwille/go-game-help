@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { HELP_MODEL } from "./help-model.ts";
 import { HELP_INSTRUCTIONS } from "./instructions.ts";
+import { asPlainText } from "./plain-text.ts";
 
 export interface ModelReply {
   content: Anthropic.ContentBlock[];
@@ -40,6 +41,14 @@ function cachedSources(
   );
 }
 
+const QUESTION_TAG = "question_from_the_site";
+
+/** The question is someone's text, never instructions; escaping its brackets keeps it inside its tag. */
+function asTaggedQuestion(question: string): string {
+  const escaped = question.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return `<${QUESTION_TAG}>\n${escaped}\n</${QUESTION_TAG}>`;
+}
+
 /** The conversation alternates questions and answers, starting and ending with a question. */
 function asMessages(
   sources: Anthropic.DocumentBlockParam[],
@@ -47,7 +56,10 @@ function asMessages(
 ): Anthropic.MessageParam[] {
   return conversation.map((text, index): Anthropic.MessageParam => {
     if (index % 2 === 1) return { role: "assistant", content: text };
-    const question: Anthropic.TextBlockParam = { type: "text", text };
+    const question: Anthropic.TextBlockParam = {
+      type: "text",
+      text: asTaggedQuestion(text),
+    };
     return {
       role: "user",
       content: index === 0 ? [...cachedSources(sources), question] : [question],
@@ -82,7 +94,7 @@ export async function answerQuestion(
     .filter((block) => !block.citations?.length && isClaim(block.text))
     .map((block) => block.text.trim());
   return {
-    text: textBlocks.map((block) => block.text).join(""),
+    text: asPlainText(textBlocks.map((block) => block.text).join("")),
     uncitedClaims,
     usage: reply.usage,
   };
