@@ -1,11 +1,22 @@
 {
-  "name": "go-game-help",
-  "private": true,
+  "name": "@pstephenwille/go-game-help",
+  "version": "0.1.0",
+  "description": "Help's contract: how the site asks Help a question (go-game-domain ADR 0019).",
   "type": "module",
   "packageManager": "pnpm@12.11.2",
   "engines": {
     "node": ">=24"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pstephenwille/go-game-help.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "contracts"
+  ],
   "scripts": {
     "check": "biome check . && tsc && tsc -p tsconfig.infra.json",
     "test": "vitest run",
