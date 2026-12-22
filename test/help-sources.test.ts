@@ -93,6 +93,20 @@ describe("The site's tests, read from a go-game-fe clone", () => {
     ]);
   });
 
+  test("leave out the site's test of Help itself, whose made-up answers describe nothing", () => {
+    const clone = siteClone({
+      "test/landing.test.tsx": 'test("a visitor sees an empty Board")',
+      "test/help.test.tsx":
+        'const ANSWER = "Yes. On Your Games, press Cancel Challenge next to it.";',
+      "e2e/two-players.spec.ts": 'test("two Players play a Game")',
+    });
+
+    expect(readSiteTests(clone).map((source) => source.path)).toEqual([
+      "e2e/two-players.spec.ts",
+      "test/landing.test.tsx",
+    ]);
+  });
+
   test("can't be read from a folder that isn't a go-game-fe clone, naming what is missing", () => {
     const clone = siteClone({ "test/landing.test.tsx": "" });
 

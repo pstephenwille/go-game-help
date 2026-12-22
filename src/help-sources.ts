@@ -15,6 +15,12 @@ const GLOSSARIES = [
 const SITE_TEST_FOLDERS = ["e2e", "test"];
 const TEST_FILE = /\.tsx?$/;
 const INSTALLED_PACKAGES = `${path.sep}node_modules`;
+/** The site's test of Help fakes Help's answers, which Help would otherwise repeat as true. */
+const HELP_TEST = "test/help.test.tsx";
+
+export function isLearnedFrom(siteTestPath: string): boolean {
+  return siteTestPath !== HELP_TEST;
+}
 const PASSAGE_BREAK = /\n\s*\n/;
 
 /** Custom content documents are cited by whole block, so one passage is one glossary entry or one test. */
@@ -55,6 +61,7 @@ function filesUnder(root: string, folder: string): string[] {
 
 export function readSiteTests(siteClone: string): SourceFile[] {
   return SITE_TEST_FOLDERS.flatMap((folder) => filesUnder(siteClone, folder))
+    .filter(isLearnedFrom)
     .sort()
     .map((file) => ({
       path: file,
