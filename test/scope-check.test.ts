@@ -92,6 +92,23 @@ describe("Each answer is checked before it is shown", () => {
     expect(checked.usage).toEqual({ input_tokens: 40_600, output_tokens: 140 });
   });
 
+  test("the answer carries the check's labels, so they can be kept with the question", async () => {
+    const { checker } = checkerLabeling({
+      question_language: "english",
+      answer_scope: "outside",
+    });
+
+    const checked = await scopeChecked(helpAnswering(answer), checker).ask(
+      question,
+      ASKER,
+    );
+
+    expect(checked.labels).toEqual({
+      questionLanguage: "english",
+      answerScope: "outside",
+    });
+  });
+
   describe("an answer about the Rules", () => {
     test("gets the line pointing to the AGA rules when it left it out", async () => {
       const { checker } = checkerLabeling({

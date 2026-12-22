@@ -3,6 +3,7 @@ import type { Exchange } from "./app.ts";
 import { HELP_MODEL } from "./help-model.ts";
 import { HELP_INSTRUCTIONS } from "./instructions.ts";
 import { asPlainText } from "./plain-text.ts";
+import type { AnswerLabels } from "./scope-check.ts";
 
 export interface ModelReply {
   content: Anthropic.ContentBlock[];
@@ -26,6 +27,7 @@ export interface HelpAnswer {
   text: string;
   uncitedClaims: string[];
   usage: ModelReply["usage"];
+  labels?: AnswerLabels;
 }
 
 const ANSWER_CAP_TOKENS = 1024;

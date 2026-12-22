@@ -2,9 +2,9 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "SpendTable",
+      "Sid": "Tables",
       "Effect": "Allow",
-      "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
+      "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"],
       "Resource": "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-*"
     },
     {

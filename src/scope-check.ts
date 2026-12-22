@@ -36,6 +36,12 @@ interface Labels {
   answer_scope: "site" | "rules" | "decline" | "outside";
 }
 
+/** What the answer check found, kept in the question log. */
+export interface AnswerLabels {
+  questionLanguage: Labels["question_language"];
+  answerScope: Labels["answer_scope"];
+}
+
 function tagged(tag: string, text: string): string {
   const escaped = text.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return `<${tag}>\n${escaped}\n</${tag}>`;
@@ -102,6 +108,10 @@ export function scopeChecked(help: Help, checker: HelpModel): Help {
       return {
         ...answer,
         text: shownText(answer.text, labels),
+        labels: {
+          questionLanguage: labels.question_language,
+          answerScope: labels.answer_scope,
+        },
         usage: addedUsage(answer.usage, reply.usage),
       };
     },

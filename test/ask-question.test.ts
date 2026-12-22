@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { HelpAnswer } from "../src/answer-question.ts";
 import { signAnswer } from "../src/answer-signature.ts";
 import { type Asker, createApp, type Exchange } from "../src/app.ts";
+import { HELP_MODEL } from "../src/help-model.ts";
 import { HelpProblem } from "../src/help-problem.ts";
+import type { LoggedQuestion, QuestionLog } from "../src/question-log.ts";
 import { assertMatchesContract } from "./support/help-contract.ts";
 
 const NO_USAGE = { input_tokens: 0, output_tokens: 0 };
@@ -12,7 +14,37 @@ const BROWSER_ID = "4f1c2e1a-0000-4000-8000-000000000001";
 
 const SIGNING_KEY = "k".repeat(44);
 
+function questionLogKeeping() {
+  const kept: LoggedQuestion[] = [];
+  const log: QuestionLog = {
+    async keep(entry) {
+      kept.push(entry);
+    },
+  };
+  return { log, kept };
+}
+
+function helpRefusingWith(code: "help-unavailable" | "daily-limit-reached") {
+  const { log, kept } = questionLogKeeping();
+  const app = createApp(
+    {
+      async ask() {
+        throw new HelpProblem(code);
+      },
+    },
+    SIGNING_KEY,
+    log,
+  );
+  return { app, kept };
+}
+
+const CHECKED_AS_SITE = {
+  questionLanguage: "english",
+  answerScope: "site",
+} as const;
+
 function helpAnswering(text: string) {
+  const { log, kept } = questionLogKeeping();
   const asked: string[] = [];
   const askers: Asker[] = [];
   const earlierSent: Exchange[][] = [];
@@ -22,12 +54,18 @@ function helpAnswering(text: string) {
         asked.push(question);
         askers.push(asker);
         earlierSent.push(earlier);
-        return { text, uncitedClaims: [], usage: NO_USAGE };
+        return {
+          text,
+          uncitedClaims: ["Press Cancel Challenge on Your Games."],
+          usage: NO_USAGE,
+          labels: CHECKED_AS_SITE,
+        };
       },
     },
     SIGNING_KEY,
+    log,
   );
-  return { app, asked, askers, earlierSent };
+  return { app, asked, askers, earlierSent, kept };
 }
 
 async function askQuestion(
@@ -108,14 +146,7 @@ describe("A visitor asks Help a question", () => {
 
 describe("Once Help has reached its spending limit for the month", () => {
   test("a visitor is told Help is unavailable", async () => {
-    const app = createApp(
-      {
-        async ask() {
-          throw new HelpProblem("help-unavailable");
-        },
-      },
-      SIGNING_KEY,
-    );
+    const { app } = helpRefusingWith("help-unavailable");
 
     const response = await askQuestion(app, { question: "What is Komi?" });
 
@@ -128,14 +159,7 @@ describe("Once Help has reached its spending limit for the month", () => {
 
 describe("After someone has asked Help 20 questions today", () => {
   test("they are told to ask again tomorrow", async () => {
-    const app = createApp(
-      {
-        async ask() {
-          throw new HelpProblem("daily-limit-reached");
-        },
-      },
-      SIGNING_KEY,
-    );
+    const { app } = helpRefusingWith("daily-limit-reached");
 
     const response = await askQuestion(app, { question: "What is Komi?" });
 
@@ -249,6 +273,102 @@ describe("A follow-up question", () => {
         "invalid-question",
       );
       expect(asked).toEqual([]);
+    },
+  );
+});
+
+describe("Help keeps the questions it is asked", () => {
+  test("an answered question is kept with the answer shown, the check's labels, the uncited claims and the model", async () => {
+    const { app, kept } = helpAnswering(
+      "Press Cancel Challenge on Your Games.",
+    );
+
+    await askQuestion(app, { question: "Can I take back a challenge?" });
+
+    expect(kept).toEqual([
+      {
+        outcome: "answered",
+        question: "Can I take back a challenge?",
+        earlierQuestions: [],
+        answer: "Press Cancel Challenge on Your Games.",
+        ...CHECKED_AS_SITE,
+        uncitedClaims: ["Press Cancel Challenge on Your Games."],
+        model: HELP_MODEL.id,
+      },
+    ]);
+  });
+
+  test("a follow-up is kept with the earlier questions it followed", async () => {
+    const { app, kept } = helpAnswering("Press Menu, then Your Games.");
+    const first = {
+      question: "How do I challenge a friend?",
+      answer: "Press Challenge a friend.",
+    };
+
+    await askQuestion(app, {
+      question: "Where is that on my phone?",
+      earlierAnswers: [
+        {
+          ...first,
+          signature: signAnswer(SIGNING_KEY, first.question, first.answer),
+        },
+      ],
+    });
+
+    expect(kept[0]).toMatchObject({
+      earlierQuestions: ["How do I challenge a friend?"],
+    });
+  });
+
+  test("a question refused before the model is kept with the reason", async () => {
+    const { app, kept } = helpAnswering("unused");
+
+    await askQuestion(app, { question: "Как отменить вызов?" });
+
+    expect(kept).toEqual([
+      {
+        outcome: "refused",
+        question: "Как отменить вызов?",
+        refusedFor: "not-in-english",
+      },
+    ]);
+  });
+
+  test("no question is kept with the IP address or the browser id it came from", async () => {
+    const { app, kept } = helpAnswering(
+      "Press Cancel Challenge on Your Games.",
+    );
+
+    await askQuestion(app, { question: "Can I take back a challenge?" });
+    await askQuestion(app, { question: "What is komi?\u200b" });
+
+    const keptText = JSON.stringify(kept);
+    expect(keptText).not.toContain(IP_ADDRESS);
+    expect(keptText).not.toContain(BROWSER_ID);
+  });
+
+  test.each([
+    ["is empty", { question: "" }],
+    ["is longer than 500 characters", { question: "a".repeat(501) }],
+  ])(
+    "a question that %s is not kept, as it isn't a question",
+    async (_situation, body) => {
+      const { app, kept } = helpAnswering("unused");
+
+      await askQuestion(app, body);
+
+      expect(kept).toEqual([]);
+    },
+  );
+
+  test.each(["daily-limit-reached", "help-unavailable"] as const)(
+    "a question refused with %s is not kept, as its text tells nothing new",
+    async (code) => {
+      const { app, kept } = helpRefusingWith(code);
+
+      await askQuestion(app, { question: "What is Komi?" });
+
+      expect(kept).toEqual([]);
     },
   );
 });
