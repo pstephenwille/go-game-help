@@ -54,6 +54,24 @@ describe("The site's tests, as go-game-fe's deploy uploaded them to Help's bucke
     ]);
   });
 
+  test("leave out the site's test of Help itself, whose made-up answers describe nothing", async () => {
+    const bucket = bucketHolding({
+      "site-tests/test/landing.test.tsx":
+        'test("a visitor sees an empty Board")',
+      "site-tests/test/help.test.tsx":
+        'const ANSWER = "Yes. On Your Games, press Cancel Challenge next to it.";',
+    });
+
+    const sources = await readSiteTestsFromBucket(
+      bucket,
+      "go-game-help-sources",
+    );
+
+    expect(sources.map((source) => source.path)).toEqual([
+      "test/landing.test.tsx",
+    ]);
+  });
+
   test("can't be read before go-game-fe has uploaded any, saying so", async () => {
     const reading = readSiteTestsFromBucket(
       bucketHolding({}),
