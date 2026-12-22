@@ -165,7 +165,7 @@ settings:
 importers:
 
   .:
-    dependencies:
+    devDependencies:
       '@anthropic-ai/bedrock-sdk':
         specifier: 1.4.1
         version: 1.4.1
@@ -178,22 +178,18 @@ importers:
       '@aws-sdk/client-s3':
         specifier: 3.1187.0
         version: 3.1187.0
-      '@aws-sdk/lib-dynamodb':
-        specifier: 3.1187.0
-        version: 3.1187.0(@aws-sdk/client-dynamodb@3.1187.0)
-      '@pstephenwille/go-game-domain':
-        specifier: 0.21.1
-        version: 0.21.1
-      hono:
-        specifier: 4.13.20
-        version: 4.13.20
-    devDependencies:
       '@aws-sdk/client-ssm':
         specifier: 3.1187.0
         version: 3.1187.0
+      '@aws-sdk/lib-dynamodb':
+        specifier: 3.1187.0
+        version: 3.1187.0(@aws-sdk/client-dynamodb@3.1187.0)
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@pstephenwille/go-game-domain':
+        specifier: 0.21.1
+        version: 0.21.1
       '@types/aws-lambda':
         specifier: 8.10.164
         version: 8.10.164
@@ -206,6 +202,9 @@ importers:
       ajv-formats:
         specifier: 3.0.1
         version: 3.0.1(ajv@8.20.0)
+      hono:
+        specifier: 4.13.20
+        version: 4.13.20
       sst:
         specifier: 4.17.2
         version: 4.17.2

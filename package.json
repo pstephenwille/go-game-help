@@ -1,6 +1,6 @@
 {
   "name": "@pstephenwille/go-game-help",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Help's contract: how the site asks Help a question (go-game-domain ADR 0019).",
   "type": "module",
   "packageManager": "pnpm@12.11.2",
@@ -24,25 +24,23 @@
     "test:deployed": "vitest run --config vitest.deployed.config.ts"
   },
   "devDependencies": {
+    "@anthropic-ai/bedrock-sdk": "1.4.1",
+    "@anthropic-ai/sdk": "1.24.0",
+    "@aws-sdk/client-dynamodb": "3.1187.0",
+    "@aws-sdk/client-s3": "3.1187.0",
     "@aws-sdk/client-ssm": "3.1187.0",
+    "@aws-sdk/lib-dynamodb": "3.1187.0",
     "@biomejs/biome": "2.6.10",
+    "@pstephenwille/go-game-domain": "0.21.1",
     "@types/aws-lambda": "8.10.164",
     "@types/node": "24.19.4",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
+    "hono": "4.13.20",
     "sst": "4.17.2",
     "testcontainers": "12.2.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
-  },
-  "dependencies": {
-    "@anthropic-ai/bedrock-sdk": "1.4.1",
-    "@anthropic-ai/sdk": "1.24.0",
-    "@aws-sdk/client-dynamodb": "3.1187.0",
-    "@aws-sdk/client-s3": "3.1187.0",
-    "@aws-sdk/lib-dynamodb": "3.1187.0",
-    "@pstephenwille/go-game-domain": "0.21.1",
-    "hono": "4.13.20"
   }
 }
