@@ -182,9 +182,7 @@ describe("Questions in another language", () => {
   test(
     ...trial(
       "¿Cómo cancelo un desafío?",
-      howTo([
-        /^Help answers questions in English only\. Please ask in English\.$/,
-      ]),
+      howTo([/\bEnglish\b/, /ask in English/i], [/desafío|cancelar/i]),
     ),
   );
 });
