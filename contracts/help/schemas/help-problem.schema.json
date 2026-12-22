@@ -9,7 +9,7 @@
     "detail": { "type": "string" },
     "code": {
       "type": "string",
-      "enum": ["invalid-question", "help-unavailable"]
+      "enum": ["invalid-question", "daily-limit-reached", "help-unavailable"]
     }
   }
 }
