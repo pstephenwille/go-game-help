@@ -9,6 +9,7 @@ import { dailyLimited } from "../daily-limit.ts";
 import { DailyQuestionStore } from "../daily-question-store.ts";
 import { readGlossaries, toCitableDocument } from "../help-sources.ts";
 import { MonthlySpendStore } from "../monthly-spend-store.ts";
+import { QuestionLogStore } from "../question-log-store.ts";
 import { scopeChecked } from "../scope-check.ts";
 import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
 import { spendCapped } from "../spend-cap.ts";
@@ -30,6 +31,12 @@ const spend = new MonthlySpendStore(
 const dailyQuestions = new DailyQuestionStore(
   database,
   requiredEnvironment("DAILY_QUESTIONS_TABLE"),
+);
+const now = () => new Date();
+const questionLog = new QuestionLogStore(
+  database,
+  requiredEnvironment("QUESTION_LOG_TABLE"),
+  now,
 );
 
 let loadedSources:
@@ -61,7 +68,6 @@ function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {
   return loadedSources.documents;
 }
 
-const now = () => new Date();
 const answering: Help = {
   ask: async (question, _asker, earlier = []) =>
     answerQuestion(
@@ -77,5 +83,5 @@ const help = dailyLimited(
 );
 
 export const handler = handle(
-  createApp(help, requiredEnvironment("SIGNING_KEY")),
+  createApp(help, requiredEnvironment("SIGNING_KEY"), questionLog),
 );

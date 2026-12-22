@@ -56,6 +56,11 @@ export default $config({
       primaryIndex: { hashKey: "askerDay" },
       ttl: "expiresAt",
     });
+    const questionLog = new sst.aws.Dynamo("QuestionLog", {
+      fields: { id: "string" },
+      primaryIndex: { hashKey: "id" },
+      ttl: "expiresAt",
+    });
 
     /** Signs Help's answers, so only answers Help gave can come back as earlier answers. */
     const signingKey = new random.RandomBytes("SigningKey", {
@@ -74,6 +79,7 @@ export default $config({
         SOURCES_BUCKET: sources.name,
         MONTHLY_SPEND_TABLE: monthlySpend.name,
         DAILY_QUESTIONS_TABLE: dailyQuestions.name,
+        QUESTION_LOG_TABLE: questionLog.name,
         SIGNING_KEY: signingKey.base64,
       },
       permissions: [
@@ -86,6 +92,7 @@ export default $config({
           actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"],
           resources: [monthlySpend.arn, dailyQuestions.arn],
         },
+        { actions: ["dynamodb:PutItem"], resources: [questionLog.arn] },
         {
           actions: ["bedrock:InvokeModel"],
           resources: [
