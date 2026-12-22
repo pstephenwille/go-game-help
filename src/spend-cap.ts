@@ -36,12 +36,12 @@ export function spendCapped(
   now: () => Date,
 ): Help {
   return {
-    async ask(question) {
+    async ask(question, asker) {
       const month = monthOf(now());
       if ((await spend.totalFor(month)) >= MONTHLY_CAP_IN_MICRODOLLARS) {
         throw new HelpProblem("help-unavailable");
       }
-      const answer = await help.ask(question);
+      const answer = await help.ask(question, asker);
       await spend.add(month, costInMicrodollars(answer.usage));
       return answer;
     },

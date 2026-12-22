@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Help
-  version: 0.1.0
+  version: 0.2.0
   description: Answers questions about using the site and about the Rules as played here. Open to anyone, signed in or not.
 paths:
   /questions:
@@ -10,6 +10,14 @@ paths:
       summary: Ask Help a question
       description: Answers in plain text, from the site's tests and glossaries only. Help never sees a Game or an account.
       security: []
+      parameters:
+        - name: Help-Browser-Id
+          in: header
+          required: false
+          description: A random id the browser keeps, so people asking from the same IP address are counted apart for the daily limit.
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -32,6 +40,12 @@ paths:
                 $ref: ./schemas/answer.schema.json
         "400":
           description: The question is missing, empty or longer than 500 characters (invalid-question)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ./schemas/help-problem.schema.json
+        "429":
+          description: Whoever is asking has asked 20 questions today, counted by IP address and browser id (daily-limit-reached)
           content:
             application/problem+json:
               schema:

@@ -1,9 +1,16 @@
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { Hono } from "hono";
 import type { HelpAnswer } from "./answer-question.ts";
 import { HelpProblem } from "./help-problem.ts";
 
+/** Who is asking, as far as Help can tell: enough to count their questions, never to know them. */
+export interface Asker {
+  ipAddress: string;
+  browserId?: string;
+}
+
 export interface Help {
-  ask(question: string): Promise<HelpAnswer>;
+  ask(question: string, asker: Asker): Promise<HelpAnswer>;
 }
 
 const LONGEST_QUESTION = 500;
@@ -20,12 +27,23 @@ function readQuestion(body: unknown): string {
   return question;
 }
 
+interface Environment {
+  Bindings: { event: Pick<APIGatewayProxyEventV2, "requestContext"> };
+}
+
+const BROWSER_ID_HEADER = "help-browser-id";
+
 export function createApp(help: Help) {
-  const app = new Hono();
+  const app = new Hono<Environment>();
 
   app.post("/questions", async (context) => {
     const body = await context.req.json().catch(() => null);
-    const answer = await help.ask(readQuestion(body));
+    const asker: Asker = {
+      ipAddress: context.env.event.requestContext.http.sourceIp,
+    };
+    const browserId = context.req.header(BROWSER_ID_HEADER);
+    if (browserId) asker.browserId = browserId;
+    const answer = await help.ask(readQuestion(body), asker);
     return context.json({ answer: answer.text });
   });
 

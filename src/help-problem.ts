@@ -3,6 +3,10 @@ const PROBLEMS = {
     status: 400,
     title: "Ask a question of 1 to 500 characters",
   },
+  "daily-limit-reached": {
+    status: 429,
+    title: "You have asked Help 20 questions today",
+  },
   "help-unavailable": {
     status: 503,
     title: "Help is unavailable until next month",

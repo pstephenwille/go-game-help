@@ -47,6 +47,11 @@ export default $config({
       fields: { month: "string" },
       primaryIndex: { hashKey: "month" },
     });
+    const dailyQuestions = new sst.aws.Dynamo("DailyQuestions", {
+      fields: { askerDay: "string" },
+      primaryIndex: { hashKey: "askerDay" },
+      ttl: "expiresAt",
+    });
 
     const answerQuestions = new sst.aws.Function("AnswerQuestions", {
       ...FUNCTION_DEFAULTS,
@@ -59,6 +64,7 @@ export default $config({
       environment: {
         SOURCES_BUCKET: sources.name,
         MONTHLY_SPEND_TABLE: monthlySpend.name,
+        DAILY_QUESTIONS_TABLE: dailyQuestions.name,
       },
       permissions: [
         { actions: ["s3:ListBucket"], resources: [sources.arn] },
@@ -68,7 +74,7 @@ export default $config({
         },
         {
           actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"],
-          resources: [monthlySpend.arn],
+          resources: [monthlySpend.arn, dailyQuestions.arn],
         },
         {
           actions: ["bedrock:InvokeModel"],
@@ -81,7 +87,10 @@ export default $config({
     });
 
     const api = new sst.aws.ApiGatewayV2("Api", {
-      cors: { allowHeaders: ["content-type"], allowMethods: ["POST"] },
+      cors: {
+        allowHeaders: ["content-type", "help-browser-id"],
+        allowMethods: ["POST"],
+      },
       transform: {
         stage: (stage) => {
           stage.defaultRouteSettings = {

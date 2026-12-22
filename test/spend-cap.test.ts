@@ -8,6 +8,7 @@ import {
 } from "../src/spend-cap.ts";
 
 const DECEMBER = new Date("2026-12-22T10:00:00Z");
+const ASKER = { ipAddress: "203.0.113.7" };
 const CAP_IN_MICRODOLLARS = 5_000_000;
 
 describe("What an answer costs", () => {
@@ -63,6 +64,7 @@ describe("Help under its $5 monthly spend cap", () => {
 
       const answer = await spendCapped(help, spend, () => DECEMBER).ask(
         "What is Komi?",
+        ASKER,
       );
 
       expect(answer.text).toBe("An answer.");
@@ -77,6 +79,7 @@ describe("Help under its $5 monthly spend cap", () => {
 
       const asking = spendCapped(help, spend, () => DECEMBER).ask(
         "What is Komi?",
+        ASKER,
       );
 
       await expect(asking).rejects.toEqual(new HelpProblem("help-unavailable"));
@@ -90,7 +93,7 @@ describe("Help under its $5 monthly spend cap", () => {
       const { help } = helpThatCosts(usage);
       const january = new Date("2027-01-01T00:00:00Z");
 
-      await spendCapped(help, spend, () => january).ask("What is Komi?");
+      await spendCapped(help, spend, () => january).ask("What is Komi?", ASKER);
 
       expect(totals.get("2027-01")).toBe(costInMicrodollars(usage));
     });
