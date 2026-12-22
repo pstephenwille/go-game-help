@@ -1,0 +1,15 @@
+{
+  "title": "Help Problem",
+  "description": "Why a question was not answered, as RFC 9457 problem details. Clients act on the code, not the wording.",
+  "type": "object",
+  "required": ["title", "status", "code"],
+  "properties": {
+    "title": { "type": "string" },
+    "status": { "type": "integer" },
+    "detail": { "type": "string" },
+    "code": {
+      "type": "string",
+      "enum": ["invalid-question", "help-unavailable"]
+    }
+  }
+}

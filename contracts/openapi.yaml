@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info:
+  title: Help
+  version: 0.1.0
+  description: Answers questions about using the site and about the Rules as played here. Open to anyone, signed in or not.
+paths:
+  /questions:
+    post:
+      operationId: askQuestion
+      summary: Ask Help a question
+      description: Answers in plain text, from the site's tests and glossaries only. Help never sees a Game or an account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              additionalProperties: false
+              properties:
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        "200":
+          description: Help's answer
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/answer.schema.json
+        "400":
+          description: The question is missing, empty or longer than 500 characters (invalid-question)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ./schemas/help-problem.schema.json
+        "503":
+          description: Help has reached its spending limit for the month and answers nothing until the next one (help-unavailable)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ./schemas/help-problem.schema.json

@@ -1,0 +1,23 @@
+import { GenericContainer, Wait } from "testcontainers";
+import type { TestProject } from "vitest/node";
+
+const IMAGE = "amazon/dynamodb-local:3.1.0";
+const PORT = 8000;
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    dynamoDbEndpoint: string;
+  }
+}
+
+export default async function startDynamoDbLocal(project: TestProject) {
+  const container = await new GenericContainer(IMAGE)
+    .withExposedPorts(PORT)
+    .withWaitStrategy(Wait.forListeningPorts())
+    .start();
+  project.provide(
+    "dynamoDbEndpoint",
+    `http://${container.getHost()}:${container.getMappedPort(PORT)}`,
+  );
+  return () => container.stop();
+}
