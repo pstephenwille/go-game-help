@@ -28,14 +28,14 @@ export function dailyLimited(
   now: () => Date,
 ): Help {
   return {
-    async ask(question, asker) {
+    async ask(question, asker, earlier) {
       const counted = await questions.countIfUnder(
         digestOf(asker),
         dayOf(now()),
         DAILY_LIMIT,
       );
       if (!counted) throw new HelpProblem("daily-limit-reached");
-      return help.ask(question, asker);
+      return help.ask(question, asker, earlier);
     },
   };
 }

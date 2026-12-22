@@ -1,0 +1,12 @@
+{
+  "title": "Earlier Answer",
+  "description": "An earlier question in the same conversation and Help's answer to it, exactly as Help returned them.",
+  "type": "object",
+  "required": ["question", "answer", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "question": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "answer": { "type": "string", "minLength": 1, "maxLength": 8000 },
+    "signature": { "type": "string" }
+  }
+}

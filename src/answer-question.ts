@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { Exchange } from "./app.ts";
 import { HELP_MODEL } from "./help-model.ts";
 import { HELP_INSTRUCTIONS } from "./instructions.ts";
 import { asPlainText } from "./plain-text.ts";
@@ -98,4 +99,14 @@ export async function answerQuestion(
     uncitedClaims,
     usage: reply.usage,
   };
+}
+
+export function conversationOf(
+  earlier: Exchange[],
+  question: string,
+): string[] {
+  return [
+    ...earlier.flatMap(({ question: asked, answer }) => [asked, answer]),
+    question,
+  ];
 }

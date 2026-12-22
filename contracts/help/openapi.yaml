@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Help
-  version: 0.3.0
+  version: 0.4.0
   description: Answers questions about using the site and about the Rules as played here. Open to anyone, signed in or not.
 paths:
   /questions:
@@ -31,6 +31,12 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 500
+                earlierAnswers:
+                  description: The conversation so far, oldest first, at most the last 5. Help answers the question in light of them.
+                  type: array
+                  maxItems: 5
+                  items:
+                    $ref: ./schemas/earlier-answer.schema.json
       responses:
         "200":
           description: Help's answer
@@ -40,7 +46,7 @@ paths:
                 $ref: ./schemas/answer.schema.json
         "400":
           description: >-
-            The question is missing, empty or longer than 500 characters (invalid-question), has letters outside
+            The question is missing, empty or longer than 500 characters, or earlierAnswers is malformed or holds more than 5 (invalid-question), has letters outside
             the Latin alphabet (not-in-english), or holds hidden characters, encoded text or code (not-plain-text)
           content:
             application/problem+json:

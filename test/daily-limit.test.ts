@@ -124,3 +124,35 @@ describe("Help limits each person asking to 20 questions a day", () => {
     expect(key).not.toContain(aliceAtHome.browserId);
   });
 });
+
+describe("A follow-up question under the daily limit", () => {
+  test("reaches Help with its earlier answers", async () => {
+    const { questions } = questionsCounted();
+    const earlierSent: unknown[] = [];
+    const help = {
+      async ask(
+        _question: string,
+        _asker: unknown,
+        earlier?: unknown,
+      ): Promise<HelpAnswer> {
+        earlierSent.push(earlier);
+        return {
+          text: "An answer.",
+          uncitedClaims: [],
+          usage: { input_tokens: 0, output_tokens: 0 },
+        };
+      },
+    };
+    const earlier = [
+      { question: "What is Komi?", answer: "7.5 points for White." },
+    ];
+
+    await dailyLimited(help, questions, () => DECEMBER_22).ask(
+      "Why 7.5?",
+      aliceAtHome,
+      earlier,
+    );
+
+    expect(earlierSent).toEqual([earlier]);
+  });
+});

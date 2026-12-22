@@ -1,10 +1,14 @@
 {
   "title": "Answer",
-  "description": "Help's answer to one question, in plain text.",
+  "description": "Help's answer to one question, in plain text, with Help's signature over the question and the answer.",
   "type": "object",
-  "required": ["answer"],
+  "required": ["answer", "signature"],
   "additionalProperties": false,
   "properties": {
-    "answer": { "type": "string" }
+    "answer": { "type": "string" },
+    "signature": {
+      "type": "string",
+      "description": "Send it back unchanged with the question and the answer in earlierAnswers. Help leaves out any earlier answer whose signature doesn't match."
+    }
   }
 }

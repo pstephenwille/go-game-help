@@ -16,6 +16,7 @@ const ANSWER_TIMEOUT = "29 seconds";
  */
 const QUESTIONS_PER_SECOND = 2;
 const QUESTION_BURST = 5;
+const SIGNING_KEY_BYTES = 32;
 const DOMAIN_PACKAGE = "node_modules/@pstephenwille/go-game-domain";
 const GLOSSARIES = [
   "contexts/gameplay/GLOSSARY.md",
@@ -31,7 +32,10 @@ export default $config({
       name: "go-game-help",
       home: "aws",
       removal: "retain",
-      providers: { aws: { region: AWS_REGION } },
+      providers: {
+        aws: { region: AWS_REGION },
+        random: { package: "@pulumi/random", version: "4.21.6" },
+      },
     };
   },
 
@@ -53,6 +57,11 @@ export default $config({
       ttl: "expiresAt",
     });
 
+    /** Signs Help's answers, so only answers Help gave can come back as earlier answers. */
+    const signingKey = new random.RandomBytes("SigningKey", {
+      length: SIGNING_KEY_BYTES,
+    });
+
     const answerQuestions = new sst.aws.Function("AnswerQuestions", {
       ...FUNCTION_DEFAULTS,
       handler: "src/lambda/api.handler",
@@ -65,6 +74,7 @@ export default $config({
         SOURCES_BUCKET: sources.name,
         MONTHLY_SPEND_TABLE: monthlySpend.name,
         DAILY_QUESTIONS_TABLE: dailyQuestions.name,
+        SIGNING_KEY: signingKey.base64,
       },
       permissions: [
         { actions: ["s3:ListBucket"], resources: [sources.arn] },

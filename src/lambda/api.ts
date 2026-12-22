@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { handle } from "hono/aws-lambda";
-import { answerQuestion } from "../answer-question.ts";
+import { answerQuestion, conversationOf } from "../answer-question.ts";
 import { createApp, type Help } from "../app.ts";
 import { bedrockModel } from "../bedrock-model.ts";
 import { dailyLimited } from "../daily-limit.ts";
@@ -63,8 +63,12 @@ function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {
 
 const now = () => new Date();
 const answering: Help = {
-  ask: async (question) =>
-    answerQuestion(model, await helpSources(), [question]),
+  ask: async (question, _asker, earlier = []) =>
+    answerQuestion(
+      model,
+      await helpSources(),
+      conversationOf(earlier, question),
+    ),
 };
 const help = dailyLimited(
   spendCapped(scopeChecked(answering, model), spend, now),
@@ -72,4 +76,6 @@ const help = dailyLimited(
   now,
 );
 
-export const handler = handle(createApp(help));
+export const handler = handle(
+  createApp(help, requiredEnvironment("SIGNING_KEY")),
+);

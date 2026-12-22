@@ -178,3 +178,37 @@ describe("Each answer is checked before it is shown", () => {
     );
   });
 });
+
+describe("A follow-up question being checked", () => {
+  test("reaches Help with its earlier answers", async () => {
+    const { checker } = checkerLabeling({
+      question_language: "english",
+      answer_scope: "site",
+    });
+    const earlierSent: unknown[] = [];
+    const help: Help = {
+      async ask(_question, _asker, earlier) {
+        earlierSent.push(earlier);
+        return {
+          text: "Press Menu.",
+          uncitedClaims: [],
+          usage: ANSWERING_USAGE,
+        };
+      },
+    };
+    const earlier = [
+      {
+        question: "How do I challenge a friend?",
+        answer: "Press Challenge a friend.",
+      },
+    ];
+
+    await scopeChecked(help, checker).ask(
+      "Where is that on my phone?",
+      ASKER,
+      earlier,
+    );
+
+    expect(earlierSent).toEqual([earlier]);
+  });
+});
