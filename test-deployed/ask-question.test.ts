@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, test } from "vitest";
 
 const API_URL_PARAMETER = "/go-game/dev/help/api-url";
 
+/** Help answers in its own words, so this accepts any way of saying what komi's half point prevents. */
+const SCORES_CANNOT_BE_LEVEL = /\b(tie[sd]?|draws?|drawn|equal|level|match|same (score|total|number|points)|exactly one winner)\b/i;
+
 let apiUrl: string;
 
 beforeAll(async () => {
@@ -42,7 +45,7 @@ describe("The deployed Help", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { answer: string }).answer).toMatch(/tie/i);
+    expect(((await response.json()) as { answer: string }).answer).toMatch(SCORES_CANNOT_BE_LEVEL);
   });
 
   test("refuses an empty question", async () => {
