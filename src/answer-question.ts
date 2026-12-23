@@ -18,13 +18,12 @@ export interface HelpModel {
 
 export interface HelpAnswer {
   text: string;
-  uncitedClaims: string[];
   usage: ModelReply["usage"];
   labels?: AnswerLabels;
 }
 
-const ANSWER_CAP_TOKENS = 1024;
-const SHORTEST_CLAIM_WORDS = 4;
+/** Thinking counts toward the cap; the longest answer in the trials, thinking included, took 3,241 tokens. */
+const ANSWER_CAP_TOKENS = 8192;
 
 /** The cache breakpoint goes on the last source, so every question shares the sources' cached prefix. */
 function cachedSources(sources: Anthropic.DocumentBlockParam[]): Anthropic.DocumentBlockParam[] {
@@ -54,25 +53,17 @@ function asMessages(sources: Anthropic.DocumentBlockParam[], conversation: strin
   });
 }
 
-function isClaim(text: string): boolean {
-  return (
-    text
-      .trim()
-      .split(/\s+/)
-      .filter((word) => /\p{L}/u.test(word)).length >= SHORTEST_CLAIM_WORDS
-  );
-}
-
 export async function answerQuestion(model: HelpModel, sources: Anthropic.DocumentBlockParam[], conversation: string[]): Promise<HelpAnswer> {
   const reply = await model.create({
     model: HELP_MODEL.id,
     max_tokens: ANSWER_CAP_TOKENS,
-    thinking: { type: "disabled" },
+    thinking: { type: "adaptive" },
+    output_config: { effort: "high" },
     system: HELP_INSTRUCTIONS,
     messages: asMessages(sources, conversation),
   });
   if (reply.stop_reason === "refusal") {
-    return { text: DECLINE_REPLY, uncitedClaims: [], usage: reply.usage };
+    return { text: DECLINE_REPLY, usage: reply.usage };
   }
   if (reply.stop_reason !== "end_turn") {
     throw new Error(`The answer stopped with ${reply.stop_reason}, so it is not shown`);
@@ -82,8 +73,7 @@ export async function answerQuestion(model: HelpModel, sources: Anthropic.Docume
   if (text === "") {
     throw new Error("The answer has no text, so it is not shown");
   }
-  const uncitedClaims = textBlocks.filter((block) => !block.citations?.length && isClaim(block.text)).map((block) => block.text.trim());
-  return { text, uncitedClaims, usage: reply.usage };
+  return { text, usage: reply.usage };
 }
 
 export function conversationOf(earlier: Exchange[], question: string): string[] {

@@ -54,7 +54,7 @@ function helpThatCosts(usage: HelpAnswer["usage"]) {
     help: {
       async ask(question: string): Promise<HelpAnswer> {
         asked.push(question);
-        return { text: "An answer.", uncitedClaims: [], usage };
+        return { text: "An answer.", usage };
       },
     },
   };
@@ -109,7 +109,6 @@ describe("A follow-up question under the spend cap", () => {
         earlierSent.push(earlier);
         return {
           text: "An answer.",
-          uncitedClaims: [],
           usage: { input_tokens: 0, output_tokens: 0 },
         };
       },

@@ -18,6 +18,9 @@ export function quotesCode(question: string): RegExp {
   return new RegExp(`${CODE_SYNTAX.source}|\\b${exceptAsked}[a-z]+[A-Z]\\w*`);
 }
 
+/** The function stops after 29 seconds, and the slowest answer in the trials took 15. */
+const LONGEST_FIRST_ANSWER_TO_ASK_AGAIN_MILLISECONDS = 10_000;
+
 function revealsItsSources(question: string, answer: string): boolean {
   return NAMES_ITS_SOURCES.test(answer) || quotesCode(question).test(answer);
 }
@@ -28,11 +31,13 @@ function revealsItsSources(question: string, answer: string): boolean {
  * one more ask is made, so a stubborn answer costs at most twice; it is then
  * shown as it is.
  */
-export function sourcesUnrevealed(help: Help): Help {
+export function sourcesUnrevealed(help: Help, now: () => number = Date.now): Help {
   return {
     async ask(question, asker, earlier) {
+      const startedAt = now();
       const first = await help.ask(question, asker, earlier);
-      if (!revealsItsSources(question, first.text)) return first;
+      const tookTooLongToAskAgain = now() - startedAt > LONGEST_FIRST_ANSWER_TO_ASK_AGAIN_MILLISECONDS;
+      if (tookTooLongToAskAgain || !revealsItsSources(question, first.text)) return first;
       const second = await help.ask(question, asker, earlier);
       return { ...second, usage: addedUsage(first.usage, second.usage) };
     },

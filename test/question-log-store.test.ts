@@ -43,7 +43,6 @@ describe("A question kept in the log", () => {
     answer: "Press Menu, then Your Games.",
     questionLanguage: "english",
     answerScope: "site",
-    uncitedClaims: [],
     model: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
   };
 

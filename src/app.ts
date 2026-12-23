@@ -55,7 +55,6 @@ function answeredEntry(question: string, earlier: Exchange[], answer: HelpAnswer
     earlierQuestions: earlier.map((exchange) => exchange.question),
     answer: answer.text,
     ...answer.labels,
-    uncitedClaims: answer.uncitedClaims,
     model: HELP_MODEL.id,
   };
 }

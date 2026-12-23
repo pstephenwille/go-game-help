@@ -16,7 +16,7 @@ test("a friend sees the Board Size before accepting", async () => {});
       expect(digest).toBe("A Challenge is 19×19 unless the Player chooses another size.\n\nA friend sees the Board Size before accepting.");
     });
 
-    test("is headed by the names of the describe blocks around it", () => {
+    test("is headed by a sentence naming the situation and the subject around it", () => {
       const digest = digestOf(`
 describe("In a real Game", () => {
   describe("White's answer to Black's proposal", () => {
@@ -25,7 +25,29 @@ describe("In a real Game", () => {
 });
 `);
 
-      expect(digest).toBe("In a real Game › White's answer to Black's proposal › can dispute it.");
+      expect(digest).toBe("In a real Game, White's answer to Black's proposal can dispute it.");
+    });
+
+    test("reads as one sentence when one situation is inside another", () => {
+      const digest = digestOf(`
+describe("In a real Game", () => {
+  describe("After a Dispute", () => {
+    test("Black has the next Turn", async () => {});
+  });
+});
+`);
+
+      expect(digest).toBe("In a real Game, after a Dispute, Black has the next Turn.");
+    });
+
+    test("starts with a capital when its only heading is a subject", () => {
+      const digest = digestOf(`
+describe("the switch on Profile", () => {
+  test("turns Notifications on", async () => {});
+});
+`);
+
+      expect(digest).toBe("The switch on Profile turns Notifications on.");
     });
   });
 
@@ -212,7 +234,7 @@ test("touching a Point previews a Stone", async () => {
     expect(digest).toBe('Touching a Point previews a Stone.\n- Press the "Column 5, row 5, empty" button.');
   });
 
-  test("keeps the file's path, so Help's citations still name it", () => {
+  test("keeps the file's path, so its document is still titled with it", () => {
     expect(digestedSiteTest({ path: "test/play.test.tsx", text: "" }).path).toBe("test/play.test.tsx");
   });
 });

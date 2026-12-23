@@ -12,7 +12,7 @@ interface Scope {
   bound: Map<string, string>;
 }
 
-const HEADING_SEPARATOR = " › ";
+const NAMES_A_SITUATION = /^(after|before|in|on|once|when|while)\b/i;
 const PASSAGE_BREAK = "\n\n";
 const UNKNOWN_PART = "…";
 const MOST_NESTED_HELPERS = 4;
@@ -90,7 +90,7 @@ function testsIn(statements: Statement[], headings: string[], scope: Scope): str
     const body = lastFunctionBody(call);
     if (!kind || title === undefined || !body) return [];
     if (kind === "describe") return testsIn(body, [...headings, title], scope);
-    const heading = asSentence([...headings, title].join(HEADING_SEPARATOR));
+    const heading = asSentence(joinedHeadings([...headings, title]));
     const steps = stepsIn(body, scope, 0).map((step) => `- ${step}`);
     return [[heading, ...steps].join("\n")];
   });
@@ -341,9 +341,23 @@ function described({ role, name }: Found): string {
 }
 
 /** Answers repeat test names word for word, so each heading reads as a sentence. */
+/** Help copies headings into its answers, so a situation such as "On a phone" and a subject such as "White's answer" must read as one sentence. */
+function joinedHeadings(headings: string[]): string {
+  return headings
+    .map((heading) => (NAMES_A_SITUATION.test(heading) ? uncapitalized(heading) : heading))
+    .reduce((sentence, heading, index) => {
+      const previousIsSituation = NAMES_A_SITUATION.test(headings[index - 1] ?? "");
+      return `${sentence}${previousIsSituation ? ", " : " "}${heading}`;
+    });
+}
+
 function asSentence(text: string): string {
   const stop = ENDS_A_SENTENCE.test(text) ? "" : ".";
   return `${capitalized(text)}${stop}`;
+}
+
+function uncapitalized(text: string): string {
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 function capitalized(text: string): string {
