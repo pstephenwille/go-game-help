@@ -237,6 +237,7 @@ function stepsOf(statement: Statement, scope: Scope, depth: number): string[] {
 function stepsOfExpression(expression: Node, scope: Scope, depth: number): string[] {
   const unwrapped = expression.type === "AwaitExpression" ? expression.argument : expression;
   if (unwrapped.type !== "CallExpression") return [];
+  if (isNamedGroup(unwrapped)) return groupedSteps(unwrapped, scope, depth);
   const expected = expectedSubject(unwrapped);
   if (expected) {
     const found = foundBy(expected, scope, depth);
@@ -255,6 +256,26 @@ function stepsOfExpression(expression: Node, scope: Scope, depth: number): strin
   if (helperSteps.length > 0) return helperSteps;
   const handed = unwrapped.arguments.map((argument) => foundBy(argument, scope, depth)).find((found) => found !== undefined);
   return helper && handed ? [sentence("Press", handed)] : [];
+}
+
+/** Steps grouped as test.step(name, body), as the two-player test does to say who takes them. */
+function isNamedGroup({ callee }: CallExpression): boolean {
+  return (
+    callee.type === "MemberExpression" &&
+    callee.object.type === "Identifier" &&
+    TEST_CALLS.has(callee.object.name) &&
+    callee.property.type === "Identifier" &&
+    callee.property.name === "step"
+  );
+}
+
+function groupedSteps(group: CallExpression, scope: Scope, depth: number): string[] {
+  const [nameArgument] = group.arguments;
+  const name = nameArgument && textOf(nameArgument, scope);
+  const steps = stepsIn(lastFunctionBody(group) ?? [], scope, depth);
+  if (name === undefined) return steps;
+  if (steps.length === 0) return [asSentence(name)];
+  return [[`${capitalized(name)}:`, ...steps.map((step) => `  - ${step}`)].join("\n")];
 }
 
 function expectation(assertion: CallExpression, found: Found): string {
