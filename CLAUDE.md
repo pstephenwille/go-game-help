@@ -15,7 +15,7 @@ Help: the agent on the site that answers questions about using the site and abou
 - Lint and typecheck: `pnpm check`
 - Test: `pnpm test`
 - Deploy: merging to `main` deploys the shared `dev` stage, then runs `pnpm test:deployed` against it. It asks the live endpoint one real question.
-- Answer checks: `pnpm test:answers` asks the real model every trial question and checks what each answer must and must not say. Each run costs a few cents.
+- Answer checks: `pnpm test:answers` asks the real model every trial question and checks what each answer must and must not say. Each run costs a few cents. Set `ANSWERS_FILE` to a path to record every answer for review. `test-answers/graded-answers.json` holds Haiku 5.5's answers as the user graded them (right, partly right or wrong), the set the judge is calibrated against in slice 5.
 
 ## Domain
 
