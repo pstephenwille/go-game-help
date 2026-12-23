@@ -11,6 +11,7 @@ import { readGlossaries, toCitableDocument } from "../help-sources.ts";
 import { MonthlySpendStore } from "../monthly-spend-store.ts";
 import { QuestionLogStore } from "../question-log-store.ts";
 import { scopeChecked } from "../scope-check.ts";
+import { digestedSiteTests } from "../site-test-digest.ts";
 import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
 import { sourcesUnrevealed } from "../source-check.ts";
 import { spendCapped } from "../spend-cap.ts";
@@ -49,8 +50,8 @@ async function loadSources(): Promise<Anthropic.DocumentBlockParam[]> {
     sourcesBucket,
     sourcesBucketName,
   );
-  return [...readGlossaries(bundleFolder), ...siteTests].map((source) =>
-    toCitableDocument(source.path, source.text),
+  return [...readGlossaries(bundleFolder), ...digestedSiteTests(siteTests)].map(
+    (source) => toCitableDocument(source.path, source.text),
   );
 }
 

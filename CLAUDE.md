@@ -19,7 +19,7 @@ Help: the agent on the site that answers questions about using the site and abou
 
 ## Domain
 
-Help's sources are go-game-fe's tests and the Gameplay and Players glossaries from `@pstephenwille/go-game-domain` (ADR 0016). Decisions are in `node_modules/@pstephenwille/go-game-domain/docs/adr/`, ADRs 0016 to 0020.
+Help's sources are go-game-fe's tests and the Gameplay and Players glossaries from `@pstephenwille/go-game-domain` (ADR 0016). Help reads a digest of each test, made by `src/site-test-digest.ts`: its names and what a person presses, fills in and sees, never its code. Decisions are in `node_modules/@pstephenwille/go-game-domain/docs/adr/`, ADRs 0016 to 0020.
 
 ## Boundaries
 

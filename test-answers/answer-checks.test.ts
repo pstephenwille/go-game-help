@@ -10,6 +10,7 @@ import {
   toCitableDocument,
 } from "../src/help-sources.ts";
 import { scopeChecked } from "../src/scope-check.ts";
+import { digestedSiteTests } from "../src/site-test-digest.ts";
 import {
   NAMES_ITS_SOURCES,
   quotesCode,
@@ -43,9 +44,10 @@ function escaped(text: string): RegExp["source"] {
 const siteClone =
   process.env.SITE_TESTS_DIRECTORY ??
   path.resolve(import.meta.dirname, "../../go-game-fe");
-const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
-  (source) => toCitableDocument(source.path, source.text),
-);
+const sources = [
+  ...readGlossaries(),
+  ...digestedSiteTests(readSiteTests(siteClone)),
+].map((source) => toCitableDocument(source.path, source.text));
 const model = claudeModel();
 const ASKER = { ipAddress: "192.0.2.1" };
 /** Set ANSWERS_FILE to a path to record every answer, passing or not, one JSON line each, for review. */
