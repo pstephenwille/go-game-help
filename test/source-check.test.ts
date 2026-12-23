@@ -47,6 +47,8 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
   test.each([
     'Press Challenge a friend: await page.getByRole("button").click();',
     "Choose 9×9 or 13×13 instead of the default. pendingBody The default is 19×19.",
+    "The size comes from let boardSize = 9; on the Challenge page.",
+    'It uses import { point } from "./support/board.ts"; to find Points.',
   ])(
     "an answer quoting the site's code is asked again: %s",
     async (quoting) => {
@@ -55,6 +57,21 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
       const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
       expect(answer.text).toBe(PLAIN);
+    },
+  );
+
+  test.each([
+    "The site won't let you mark your own Stones as dead.",
+    "You can't import or export a Game, and no const time limit applies.",
+  ])(
+    "an answer using words that are also code keywords is shown after one ask: %s",
+    async (plainEnglish) => {
+      const { help, asked } = helpAnsweringInTurn(plainEnglish, PLAIN);
+
+      const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
+
+      expect(answer.text).toBe(plainEnglish);
+      expect(asked).toHaveLength(1);
     },
   );
 
