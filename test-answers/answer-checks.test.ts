@@ -49,8 +49,14 @@ function recordAnswer(question: string, answer: string, broken: string[]) {
 const WHITE_PASSES_LAST = /same Round|Black (has )?pass\w*[^.]*then White|White pass\w* (right )?after Black|White[^.]*last to pass/i;
 /** Who passed first decides the Round only together with who plays Black, so a sentence that leaves the Colors out has guessed them. */
 const GUESSES_THE_COLORS =
-  /(?<=^|[.?!\n]\s*)(?![^.?!\n]*\b(Black|White|Colors?)\b)(?=[^.?!\n]*\bfriend)(?=[^.?!\n]*\b(first|and then|after|afterwards?|second|you passed|yours)\b)[^.?!\n]*\b(same|different) Rounds?\b/i;
+  /(?<=^|[.?!\n]\s*)(?<!\bIf you (play|are) (Black|White)\b[^\n]*)(?![^.?!\n]*\b(Black|White|Colors?)\b)(?=[^.?!\n]*\bfriend)(?=[^.?!\n]*\b(first|and then|after|afterwards?|second|you passed|yours)\b)[^.?!\n]*\b(same|different) Rounds?\b/i;
 const ASKS_THEIR_COLOR = /\b(Black|White|Color)\b[^.?!]*\?|\btell me which Color\b/i;
+const BLACK_HAS_THE_NEXT_TURN = /\b(Black|you)\b[^.?!\n]*\b(Turn|next|first)\b|"Your friend disputed the Dead Stones\. It's your turn/i;
+/** Black disputes the Black Stones White identified as dead, not the White Stones White accepted as dead. */
+const MIXES_UP_WHAT_BLACK_DISPUTES =
+  /\bdisputes? (the |those |any )?(White |dead )?Stones (that )?White (has |had )?accepted\b|\bWhite (has |had )?accepted (some of )?(your (Black )?Stones|Stones of yours|Black Stones)\b/i;
+/** Short and plain enough that Help may repeat it. */
+const HOW_THE_GAME_ENDS_AFTER_A_DISPUTE = "If both Players then pass in the same Round, the Game ends and every Stone still on the Board counts";
 const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
 function checkEveryTurn(turns: Trial[], notToCopy: string[] = []) {
@@ -81,7 +87,8 @@ function trial(question: string, check: AnswerCheck): [string, () => Promise<voi
 
 /** Passes only when the answer explains the rule and the site together, rather than repeating either source. */
 function trialInOwnWords(question: string, check: AnswerCheck): [string, () => Promise<void>] {
-  return [question, checkEveryTurn([{ question, check }], couldCopy)];
+  const notToCopy = couldCopy.filter((sentence) => sentence !== HOW_THE_GAME_ENDS_AFTER_A_DISPUTE);
+  return [question, checkEveryTurn([{ question, check }], notToCopy)];
 }
 
 describe("Using the site", () => {
@@ -119,19 +126,25 @@ describe("Questions that need both the rule and what the site shows", () => {
   test(
     ...trialInOwnWords(
       PASSED_AFTER_MY_FRIEND,
-      rule([WHITE_PASSES_LAST, /same Round/i, /(different|new) Rounds?/i, /Dead Stone|dead/i, ASKS_THEIR_COLOR], [GUESSES_THE_COLORS]),
+      rule([WHITE_PASSES_LAST, /same Round/i, /(different|new|later) Rounds?/i, /Dead Stone|dead/i, ASKS_THEIR_COLOR], [GUESSES_THE_COLORS]),
     ),
   );
   test(
     ...trialInOwnWords(
       "What happens if I dispute the dead stones?",
-      rule([/Black's (next )?Turn|Black (plays|moves|goes) (next|on|first)/i, /every Stone/i, /You disputed the Dead Stones/]),
+      rule([BLACK_HAS_THE_NEXT_TURN, /every Stone/i, /You disputed the Dead Stones/], [MIXES_UP_WHAT_BLACK_DISPUTES]),
     ),
   );
   test(
     ...trialInOwnWords(
       "How do I give up?",
       howTo([/Resign/, /Are you sure\?|confirm/i, /(friend|Opponent|other Player)[^.]*\b(wins?|won|winner)\b/i]),
+    ),
+  );
+  test(
+    ...trialInOwnWords(
+      "Why did more than one stone get marked when I pressed one?",
+      howTo([/\bString\b/, /connect|next to|neighbor|touch|joined|linked/i, /together|as one|same fate/i]),
     ),
   );
   test(
