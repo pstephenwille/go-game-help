@@ -1,14 +1,17 @@
 import { parse } from "@babel/parser";
-import type { CallExpression, Expression, Node, Statement } from "@babel/types";
+import type { CallExpression, Expression, ForOfStatement, Node, Statement } from "@babel/types";
 import type { SourceFile } from "./help-sources.ts";
 
 interface Found {
   role?: string;
   name: string;
+  section?: string;
 }
 
+/** A helper sees what its file declares and what it is handed, never the names inside the test that calls it. */
 interface Scope {
   declared: Map<string, Node>;
+  insideTest: Map<string, Node>;
   bound: Map<string, string>;
 }
 
@@ -20,6 +23,8 @@ const FINDERS_BY_TEXT = new Set(["getByText", "getByLabel", "getByLabelText"]);
 const PRESSES = new Set(["click", "dblclick", "tap", "check"]);
 const FILLS_IN = new Set(["fill", "selectOption", "selectOptions", "type"]);
 const TEST_CALLS = new Set(["test", "it"]);
+const EXAMPLE_VALUE_IN_NAME = /%[sdifjo]/g;
+const NAMED_VALUE_IN_NAME = /\$(\w+)/g;
 const PATTERN_SYNTAX = /[[\](){}*+?|\\]/;
 const OPTIONAL_GROUP = /\([^()]*\)\?/g;
 const SAME_ELEMENT_CALLS = new Set(["query", "elements", "element", "first", "last", "nth"]);
@@ -36,7 +41,7 @@ const VISITOR_WORDS: Record<string, string> = {
   alertdialog: "dialog",
   menuitem: "menu item",
 };
-const ENDS_A_SENTENCE = /[.!?…]$/;
+const ENDS_A_SENTENCE = /[.!?…]"?$/;
 
 /**
  * Help reads what a person presses, fills in and sees, not the test code around it,
@@ -45,7 +50,7 @@ const ENDS_A_SENTENCE = /[.!?…]$/;
 export function digestedSiteTest(file: SourceFile, shared: Map<string, Node> = new Map()): SourceFile {
   const program = parsed(file);
   const declared = new Map([...shared, ...declarationsIn(program.body)]);
-  const passages = testsIn(program.body, [], { declared, bound: new Map() });
+  const passages = testsIn(program.body, [], { declared, insideTest: new Map(), bound: new Map() });
   return { path: file.path, text: passages.join(PASSAGE_BREAK) };
 }
 
@@ -85,15 +90,76 @@ function testsIn(statements: Statement[], headings: string[], scope: Scope): str
     if (statement.type !== "ExpressionStatement") return [];
     const call = statement.expression;
     if (call.type !== "CallExpression") return [];
+    const examples = examplesOf(call);
+    if (examples) return passagesForExamples(call, examples, headings, scope);
     const kind = testCallKind(call);
     const title = call.arguments[0] && textOf(call.arguments[0], scope);
     const body = lastFunctionBody(call);
     if (!kind || title === undefined || !body) return [];
     if (kind === "describe") return testsIn(body, [...headings, title], scope);
-    const heading = asSentence(joinedHeadings([...headings, title]));
-    const steps = stepsIn(body, scope, 0).map((step) => `- ${step}`);
-    return [[heading, ...steps].join("\n")];
+    return [passage([...headings, title], body, scope)];
   });
+}
+
+function passage(headings: string[], body: Statement[], scope: Scope): string {
+  const steps = stepsIn(body, scope, 0).map((step) => `- ${step}`);
+  return [asSentence(joinedHeadings(headings)), ...steps].join("\n");
+}
+
+/** The examples of a test written as test.each(examples)(name, body). */
+function examplesOf(call: CallExpression): Node[] | undefined {
+  const each = call.callee;
+  if (each.type !== "CallExpression" || each.callee.type !== "MemberExpression") return undefined;
+  const { object, property } = each.callee;
+  const isTestEach = object.type === "Identifier" && TEST_CALLS.has(object.name) && property.type === "Identifier" && property.name === "each";
+  return isTestEach ? listed(each.arguments[0]) : undefined;
+}
+
+function passagesForExamples(call: CallExpression, examples: Node[], headings: string[], scope: Scope): string[] {
+  const [name] = call.arguments;
+  const title = name && textOf(name, scope);
+  const callback = callbackOf(call);
+  const body = callback && bodyStatements(callback);
+  if (title === undefined || !callback || !body) return [];
+  const passages = examples.map((example) => {
+    const values = listed(example) ?? [example];
+    const bound = new Map([...scope.bound, ...callback.params.flatMap((parameter, index) => namedValues(parameter, values[index], scope))]);
+    return passage([...headings, namedForExample(title, values, bound, scope)], body, { ...scope, bound });
+  });
+  return [...new Set(passages)];
+}
+
+function namedForExample(title: string, values: Node[], bound: Map<string, string>, scope: Scope): string {
+  const remaining = values.map((value) => textOf(value, scope) ?? UNKNOWN_PART);
+  return title
+    .replace(EXAMPLE_VALUE_IN_NAME, () => remaining.shift() ?? UNKNOWN_PART)
+    .replace(NAMED_VALUE_IN_NAME, (_placeholder, valueName: string) => bound.get(valueName) ?? UNKNOWN_PART);
+}
+
+function listed(node: Node | null | undefined): Node[] | undefined {
+  return node?.type === "ArrayExpression" ? node.elements.filter((element) => element !== null) : undefined;
+}
+
+/** Pairs each name in a parameter, plain or in braces, with the words it stands for. */
+function namedValues(parameter: Node, value: Node | undefined, scope: Scope): [string, string][] {
+  if (!value) return [];
+  if (parameter.type === "Identifier") {
+    const text = textOf(value, scope);
+    return text === undefined ? [] : [[parameter.name, text]];
+  }
+  if (parameter.type !== "ObjectPattern") return [];
+  return parameter.properties.flatMap((property) => {
+    if (property.type !== "ObjectProperty" || property.key.type !== "Identifier") return [];
+    return namedValues(property.value, propertyOf(value, property.key.name), scope);
+  });
+}
+
+function propertyOf(node: Node, name: string): Node | undefined {
+  if (node.type !== "ObjectExpression") return undefined;
+  for (const property of node.properties) {
+    if (property.type === "ObjectProperty" && property.key.type === "Identifier" && property.key.name === name) return property.value;
+  }
+  return undefined;
 }
 
 function testCallKind(call: CallExpression): "test" | "describe" | undefined {
@@ -114,10 +180,13 @@ function testCallKind(call: CallExpression): "test" | "describe" | undefined {
   return undefined;
 }
 
+function callbackOf(call: CallExpression) {
+  return call.arguments.findLast((argument) => argument.type === "ArrowFunctionExpression" || argument.type === "FunctionExpression");
+}
+
 function lastFunctionBody(call: CallExpression): Statement[] | undefined {
-  const callback = call.arguments.findLast((argument) => argument.type === "ArrowFunctionExpression" || argument.type === "FunctionExpression");
-  if (!callback) return undefined;
-  return bodyStatements(callback);
+  const callback = callbackOf(call);
+  return callback && bodyStatements(callback);
 }
 
 function bodyStatements(fn: Node): Statement[] | undefined {
@@ -129,7 +198,17 @@ function bodyStatements(fn: Node): Statement[] | undefined {
 }
 
 function stepsIn(statements: Statement[], scope: Scope, depth: number): string[] {
-  return statements.flatMap((statement) => stepsOf(statement, scope, depth));
+  const insideTest = new Map([...scope.insideTest, ...declarationsIn(statements)]);
+  return statements.flatMap((statement) => stepsOf(statement, { ...scope, insideTest }, depth));
+}
+
+/** Things in the loop with no words of their own, such as the two Players' pages, all give the same steps, so those are written once. */
+function stepsOfLoop(loop: ForOfStatement, scope: Scope, depth: number): string[] {
+  const looped = loop.left.type === "VariableDeclaration" ? loop.left.declarations[0]?.id : undefined;
+  const values = listed(resolved(loop.right, scope)) ?? [];
+  const named = looped ? values.map((value) => namedValues(looped, value, scope)) : [];
+  if (!named.some((pairs) => pairs.length > 0)) return stepsOf(loop.body, scope, depth);
+  return named.flatMap((pairs) => stepsOf(loop.body, { ...scope, bound: new Map([...scope.bound, ...pairs]) }, depth));
 }
 
 function stepsOf(statement: Statement, scope: Scope, depth: number): string[] {
@@ -139,6 +218,7 @@ function stepsOf(statement: Statement, scope: Scope, depth: number): string[] {
     case "BlockStatement":
       return stepsIn(statement.body, scope, depth);
     case "ForOfStatement":
+      return stepsOfLoop(statement, scope, depth);
     case "ForStatement":
     case "WhileStatement":
       return stepsOf(statement.body, scope, depth);
@@ -223,6 +303,7 @@ function isExpect(callee: Node): boolean {
 function foundBy(node: Node | undefined, scope: Scope, depth: number): Found | undefined {
   if (!node) return undefined;
   const unwrapped = node.type === "AwaitExpression" ? node.argument : node;
+  if (unwrapped.type === "Identifier") return foundBy(scope.insideTest.get(unwrapped.name), scope, depth);
   if (unwrapped.type !== "CallExpression") return undefined;
   const callee = unwrapped.callee;
   if (callee.type === "MemberExpression" && callee.property.type === "Identifier") {
@@ -231,11 +312,11 @@ function foundBy(node: Node | undefined, scope: Scope, depth: number): Found | u
     if (finder === "getByRole" && first) {
       const name = nameOption(second, scope);
       const role = textOf(first, scope);
-      return name === undefined ? undefined : { role, name };
+      return name === undefined ? undefined : { role, name, section: sectionName(callee.object, scope, depth) };
     }
     if (FINDERS_BY_TEXT.has(finder) && first) {
       const name = textOf(first, scope);
-      return name === undefined ? undefined : { name };
+      return name === undefined ? undefined : { name, section: sectionName(callee.object, scope, depth) };
     }
     if (SAME_ELEMENT_CALLS.has(finder)) return foundBy(callee.object, scope, depth);
     return undefined;
@@ -252,43 +333,41 @@ function foundBy(node: Node | undefined, scope: Scope, depth: number): Found | u
   return undefined;
 }
 
+/** The same message can be shown in one section of a page and not in another, so a step without its section could contradict the next. */
+function sectionName(container: Node, scope: Scope, depth: number): string | undefined {
+  const found = foundBy(container, scope, depth);
+  return found?.role === "region" ? found.name : undefined;
+}
+
 function helperCalled(call: CallExpression, scope: Scope, depth: number): { statements: Statement[]; scope: Scope } | undefined {
   if (depth >= MOST_NESTED_HELPERS || call.callee.type !== "Identifier") return undefined;
   const helper = scope.declared.get(call.callee.name);
   const statements = helper && bodyStatements(helper);
   if (!helper || !statements || !("params" in helper)) return undefined;
-  const bound = new Map<string, string>();
-  helper.params.forEach((parameter, index) => {
-    const argument = call.arguments[index];
-    const value = argument && textOf(argument, scope);
-    if (parameter.type === "Identifier" && value !== undefined) {
-      bound.set(parameter.name, value);
-    }
-  });
-  return { statements, scope: { declared: scope.declared, bound } };
+  const bound = new Map(helper.params.flatMap((parameter, index) => namedValues(parameter, call.arguments[index], scope)));
+  return { statements, scope: { declared: scope.declared, insideTest: new Map(), bound } };
 }
 
 function nameOption(node: Node | undefined, scope: Scope): string | undefined {
   const options = resolved(node, scope);
-  if (options?.type !== "ObjectExpression") return undefined;
-  for (const property of options.properties) {
-    if (property.type === "ObjectProperty" && property.key.type === "Identifier" && property.key.name === "name") {
-      return textOf(property.value, scope);
-    }
-  }
-  return undefined;
+  const name = options && propertyOf(options, "name");
+  return name && textOf(name, scope);
 }
 
 function resolved(node: Node | undefined, scope: Scope): Node | undefined {
   if (node?.type !== "Identifier") return node;
-  return scope.declared.get(node.name);
+  return declaredAs(node.name, scope);
+}
+
+function declaredAs(name: string, scope: Scope): Node | undefined {
+  return scope.insideTest.get(name) ?? scope.declared.get(name);
 }
 
 function textOf(node: Node, scope: Scope): string | undefined {
   if (node.type === "Identifier") {
     const bound = scope.bound.get(node.name);
     if (bound !== undefined) return bound;
-    const declared = scope.declared.get(node.name);
+    const declared = declaredAs(node.name, scope);
     return declared && declared !== node ? textOf(declared, scope) : undefined;
   }
   switch (node.type) {
@@ -331,16 +410,16 @@ function plainWords(pattern: string): string | undefined {
 /** Each step reads as a sentence a person could say, so an answer that repeats one still reads well. */
 function sentence(start: string, found: Found): string {
   const thing = described(found);
-  const stop = found.role || !ENDS_A_SENTENCE.test(found.name) ? "." : "";
+  const endsWithItsName = !found.role && !found.section;
+  const stop = endsWithItsName && ENDS_A_SENTENCE.test(found.name) ? "" : ".";
   return `${start} ${thing}${stop}`;
 }
 
-function described({ role, name }: Found): string {
-  if (!role) return `"${name}"`;
-  return `the "${name}" ${VISITOR_WORDS[role] ?? role}`;
+function described({ role, name, section }: Found): string {
+  const thing = role ? `the "${name}" ${VISITOR_WORDS[role] ?? role}` : `"${name}"`;
+  return section ? `${thing} under "${section}"` : thing;
 }
 
-/** Answers repeat test names word for word, so each heading reads as a sentence. */
 /** Help copies headings into its answers, so a situation such as "On a phone" and a subject such as "White's answer" must read as one sentence. */
 function joinedHeadings(headings: string[]): string {
   return headings
@@ -351,6 +430,7 @@ function joinedHeadings(headings: string[]): string {
     });
 }
 
+/** Answers repeat test names word for word, so each heading reads as a sentence. */
 function asSentence(text: string): string {
   const stop = ENDS_A_SENTENCE.test(text) ? "" : ".";
   return `${capitalized(text)}${stop}`;

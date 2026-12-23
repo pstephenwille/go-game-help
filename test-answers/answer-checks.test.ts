@@ -147,6 +147,7 @@ describe("Questions that need both the rule and what the site shows", () => {
       howTo([/\bString\b/, /connect|next to|neighbor|touch|joined|linked/i, /together|as one|same fate/i]),
     ),
   );
+  test(...trial("What do the columns in the score table mean?", howTo([/\bStones\b/, /Surrounded Points/, /Komi/, /Total/])));
   test(
     ...trialInOwnWords(
       "Do the stones I captured count toward my score?",

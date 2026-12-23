@@ -16,6 +16,14 @@ test("a friend sees the Board Size before accepting", async () => {});
       expect(digest).toBe("A Challenge is 19×19 unless the Player chooses another size.\n\nA friend sees the Board Size before accepting.");
     });
 
+    test("gets no second period when its name ends with a quoted sentence", () => {
+      const digest = digestOf(`
+test('the Opponent is named in the message "Ada passed."', async () => {});
+`);
+
+      expect(digest).toBe('The Opponent is named in the message "Ada passed."');
+    });
+
     test("is headed by a sentence naming the situation and the subject around it", () => {
       const digest = digestOf(`
 describe("In a real Game", () => {
@@ -139,6 +147,28 @@ test("after both pass", async () => {
     });
   });
 
+  describe("a thing shown in one section of a page", () => {
+    test("is said to be under that section's heading", () => {
+      const digest = digestOf(`
+const pendingChallenges = () => page.getByRole("region", { name: "Pending Challenges" });
+test("the message sits under Games", async () => {
+  await expect.element(page.getByRole("region", { name: "Games" }).getByText("You have no Games yet.")).toBeVisible();
+  await expect.element(pendingChallenges().getByText("You have no Games yet.")).not.toBeInTheDocument();
+  await page.getByRole("region", { name: "Games" }).getByRole("button", { name: "Challenge a friend" }).click();
+});
+`);
+
+      expect(digest).toBe(
+        [
+          "The message sits under Games.",
+          '- The site shows "You have no Games yet." under "Games".',
+          '- The site doesn\'t show "You have no Games yet." under "Pending Challenges".',
+          '- Press the "Challenge a friend" button under "Games".',
+        ].join("\n"),
+      );
+    });
+  });
+
   describe("what the test expects of it", () => {
     test("says when it must not be there, disabled, enabled or chosen", () => {
       const digest = digestOf(`
@@ -186,6 +216,134 @@ test("filling in a Profile", async () => {
           '- Press the "Help" menu item.',
         ].join("\n"),
       );
+    });
+  });
+
+  describe("a test repeated for several examples", () => {
+    test("becomes a passage for each example, named with the example's values", () => {
+      const digest = digestOf(`
+test.each([
+  [13, "13×13"],
+  [19, "19×19"],
+])("Board Size %i is shown as %s", async (boardSize, label) => {
+  await expect.element(page.getByText(label)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe(
+        'Board Size 13 is shown as 13×13.\n- The site shows "13×13".\n\nBoard Size 19 is shown as 19×19.\n- The site shows "19×19".',
+      );
+    });
+
+    test("reads examples whose values have names", () => {
+      const digest = digestOf(`
+test.each([
+  { moves: [pass(1)], text: "Ada passed." },
+  { moves: [resignation(1)], text: "Ada resigned." },
+])("the Opponent is named in $text", async ({ moves, text }) => {
+  setGame(...moves);
+  await expect.element(page.getByText(text)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe(
+        'The Opponent is named in Ada passed.\n- The site shows "Ada passed."\n\nThe Opponent is named in Ada resigned.\n- The site shows "Ada resigned."',
+      );
+    });
+
+    test("becomes one passage when its examples look the same to a visitor", () => {
+      const digest = digestOf(`
+test.each([
+  { moves: [resignation(1)], text: "Ada resigned." },
+  { moves: [first, second, resignation(3)], text: "Ada resigned." },
+])("the Opponent is named in $text", async ({ moves, text }) => {
+  await expect.element(page.getByText(text)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe('The Opponent is named in Ada resigned.\n- The site shows "Ada resigned."');
+    });
+
+    test("is headed by the describe blocks around it", () => {
+      const digest = digestOf(`
+describe("In a real Game", () => {
+  test.each([[13]])("Board Size %i shows its Star Points", async (boardSize) => {});
+});
+`);
+
+      expect(digest).toBe("In a real Game, Board Size 13 shows its Star Points.");
+    });
+  });
+
+  describe("steps repeated in a loop", () => {
+    test("are written out for each thing the loop goes through", () => {
+      const digest = digestOf(`
+test("a Game shows how each Score was reached", async () => {
+  for (const row of ["Black 2 1 – 3", "White 2 1 7.5 10.5"]) {
+    await expect.element(page.getByRole("row", { name: row })).toBeVisible();
+  }
+});
+`);
+
+      expect(digest).toBe(
+        'A Game shows how each Score was reached.\n- The site shows the "Black 2 1 – 3" row.\n- The site shows the "White 2 1 7.5 10.5" row.',
+      );
+    });
+
+    test("use the named values of each thing, from a list the test made earlier", () => {
+      const digest = digestOf(`
+test("two Players play", async () => {
+  const turns = [
+    { player: white, point: "Column 1, row 1" },
+    { player: black, point: "Column 2, row 1" },
+  ];
+  for (const { player, point } of turns) {
+    await player.getByRole("button", { name: \`\${point}, empty\` }).click();
+  }
+});
+`);
+
+      expect(digest).toBe('Two Players play.\n- Press the "Column 1, row 1, empty" button.\n- Press the "Column 2, row 1, empty" button.');
+    });
+
+    test("are written once when they look the same for everyone in the loop", () => {
+      const digest = digestOf(`
+test("both Players see the Board", async () => {
+  for (const player of [creator, friend]) {
+    await expect(player.getByText("Black's turn.")).toBeVisible();
+  }
+});
+`);
+
+      expect(digest).toBe('Both Players see the Board.\n- The site shows "Black\'s turn."');
+    });
+  });
+
+  describe("names a test gives to things inside it", () => {
+    test("are read as the words or button they stand for", () => {
+      const digest = digestOf(`
+test("a Player without Games is told so", async () => {
+  const noGames = "You have no Games yet.";
+  const challengeButton = page.getByRole("button", { name: "Challenge a friend" });
+  await expect.element(page.getByText(noGames)).toBeVisible();
+  await challengeButton.click();
+});
+`);
+
+      expect(digest).toBe('A Player without Games is told so.\n- The site shows "You have no Games yet."\n- Press the "Challenge a friend" button.');
+    });
+
+    test("are never mistaken for a helper's own names", () => {
+      const digest = digestOf(`
+const button = (label) => page.getByRole("button", { name: label });
+test("a Player saves", async () => {
+  const label = "Saved.";
+  await button(unknownLabel).click();
+  await expect.element(page.getByText(label)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe('A Player saves.\n- The site shows "Saved."');
     });
   });
 
