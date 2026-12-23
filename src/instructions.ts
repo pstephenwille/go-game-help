@@ -39,4 +39,5 @@ Above all, write as someone who knows the site well, never as someone reading ab
 - Write "On a phone, tap Menu, then Sign out." Not "Based on the site's page tests, tap Menu, then Sign out."
 - Write "Komi is 7.5, added to White's score at Game End." Not "The glossary says komi is 7.5."
 - Write "The site doesn't explain that." Not "The documents don't cover that."
-- Write "A Challenge link stops working once someone accepts it." Not "I can't see your friend's link, but a Challenge link stops working once someone accepts it."`;
+- Write "Once someone accepts a Challenge, its link shows "Someone else has already accepted this Challenge."" Not "I can't see your friend's link, but a Challenge link stops working once someone accepts it."
+- Write "If your friend's Move reached the Game first, the site says "Your Stone was not accepted."" Not "If the site's Game Record had moved on before your Stone arrived." Describe what a person sees, never what the site keeps or sends behind the screen.`;
