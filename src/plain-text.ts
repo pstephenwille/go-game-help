@@ -1,5 +1,4 @@
-export const AGA_RULES_ADDRESS =
-  "https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
+export const AGA_RULES_ADDRESS = "https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
 
 const KEPT_ADDRESS_MARK = "\u0000AGA\u0000";
 const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;

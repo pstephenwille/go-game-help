@@ -16,17 +16,12 @@ describe("An answer to how to take back a Challenge, checked against what it mus
   test("breaks a must-say rule when it leaves the button out", () => {
     const answer = "You can end it for good through Cancellation.";
 
-    expect(findBrokenRules(answer, cancelingAChallenge)).toEqual([
-      "must say /Cancel Challenge/",
-    ]);
+    expect(findBrokenRules(answer, cancelingAChallenge)).toEqual(["must say /Cancel Challenge/"]);
   });
 
   test("breaks a must-not-say rule when it makes up a reason, quoting the words", () => {
-    const answer =
-      "Press Cancel Challenge, or wait until the link has Expired.";
+    const answer = "Press Cancel Challenge, or wait until the link has Expired.";
 
-    expect(findBrokenRules(answer, cancelingAChallenge)).toEqual([
-      'must not say /expired/i, but says "Expired"',
-    ]);
+    expect(findBrokenRules(answer, cancelingAChallenge)).toEqual(['must not say /expired/i, but says "Expired"']);
   });
 });

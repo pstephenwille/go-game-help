@@ -8,10 +8,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 
 /** DynamoDB's time to live reads whole seconds since the epoch. */
 function expiryOf(askedAt: Date): number {
-  return Math.floor(
-    (askedAt.getTime() + KEPT_FOR_DAYS * MILLISECONDS_PER_DAY) /
-      MILLISECONDS_PER_SECOND,
-  );
+  return Math.floor((askedAt.getTime() + KEPT_FOR_DAYS * MILLISECONDS_PER_DAY) / MILLISECONDS_PER_SECOND);
 }
 
 export class QuestionLogStore implements QuestionLog {
@@ -19,11 +16,7 @@ export class QuestionLogStore implements QuestionLog {
   readonly #tableName: string;
   readonly #now: () => Date;
 
-  constructor(
-    database: DynamoDBDocumentClient,
-    tableName: string,
-    now: () => Date,
-  ) {
+  constructor(database: DynamoDBDocumentClient, tableName: string, now: () => Date) {
     this.#database = database;
     this.#tableName = tableName;
     this.#now = now;

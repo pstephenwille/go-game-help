@@ -19,15 +19,9 @@ export function costInMicrodollars(usage: HelpAnswer["usage"]): number {
   const cacheWrites = usage.cache_creation_input_tokens ?? 0;
   const cacheReads = usage.cache_read_input_tokens ?? 0;
   const promptTokens = usage.input_tokens + cacheWrites + cacheReads;
-  const prices =
-    promptTokens > HELP_MODEL.longPromptTokens
-      ? HELP_MODEL.longPromptDollarsPerMillionTokens
-      : HELP_MODEL.dollarsPerMillionTokens;
+  const prices = promptTokens > HELP_MODEL.longPromptTokens ? HELP_MODEL.longPromptDollarsPerMillionTokens : HELP_MODEL.dollarsPerMillionTokens;
   return Math.round(
-    usage.input_tokens * prices.input +
-      cacheWrites * prices.cacheWrite +
-      cacheReads * prices.cacheRead +
-      usage.output_tokens * prices.output,
+    usage.input_tokens * prices.input + cacheWrites * prices.cacheWrite + cacheReads * prices.cacheRead + usage.output_tokens * prices.output,
   );
 }
 
@@ -39,11 +33,7 @@ function monthOf(date: Date): string {
  * The cap is checked before asking and the cost added after, so questions
  * asked at the same moment can pass it by a few answers' cost, cents at most.
  */
-export function spendCapped(
-  help: Help,
-  spend: MonthlySpend,
-  now: () => Date,
-): Help {
+export function spendCapped(help: Help, spend: MonthlySpend, now: () => Date): Help {
   return {
     async ask(question, asker, earlier) {
       const month = monthOf(now());

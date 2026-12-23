@@ -29,11 +29,7 @@
       "Sid": "AppAndSstBuckets",
       "Effect": "Allow",
       "Action": "s3:*",
-      "Resource": [
-        "arn:aws:s3:::go-game-help-*",
-        "arn:aws:s3:::sst-state-*",
-        "arn:aws:s3:::sst-asset-*"
-      ]
+      "Resource": ["arn:aws:s3:::go-game-help-*", "arn:aws:s3:::sst-state-*", "arn:aws:s3:::sst-asset-*"]
     },
     {
       "Sid": "ListBuckets",
@@ -45,19 +41,12 @@
       "Sid": "AppResources",
       "Effect": "Allow",
       "Action": ["dynamodb:*", "lambda:*"],
-      "Resource": [
-        "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-*",
-        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:go-game-help-*"
-      ]
+      "Resource": ["arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-*", "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:go-game-help-*"]
     },
     {
       "Sid": "FunctionTags",
       "Effect": "Allow",
-      "Action": [
-        "lambda:ListTags",
-        "lambda:TagResource",
-        "lambda:UntagResource"
-      ],
+      "Action": ["lambda:ListTags", "lambda:TagResource", "lambda:UntagResource"],
       "Resource": "*"
     },
     {
@@ -83,12 +72,7 @@
     {
       "Sid": "BoundedAppExecutionRoles",
       "Effect": "Allow",
-      "Action": [
-        "iam:CreateRole",
-        "iam:PutRolePolicy",
-        "iam:AttachRolePolicy",
-        "iam:PutRolePermissionsBoundary"
-      ],
+      "Action": ["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy", "iam:PutRolePermissionsBoundary"],
       "Resource": "arn:aws:iam::ACCOUNT_ID:role/go-game-help-*",
       "Condition": {
         "StringEquals": {
@@ -105,12 +89,7 @@
     {
       "Sid": "AppServices",
       "Effect": "Allow",
-      "Action": [
-        "apigateway:*",
-        "logs:*",
-        "sts:GetCallerIdentity",
-        "tag:GetResources"
-      ],
+      "Action": ["apigateway:*", "logs:*", "sts:GetCallerIdentity", "tag:GetResources"],
       "Resource": "*"
     }
   ]

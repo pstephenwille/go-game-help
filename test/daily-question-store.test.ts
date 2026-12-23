@@ -11,8 +11,7 @@ const database = DynamoDBDocumentClient.from(
     credentials: { accessKeyId: "local", secretAccessKey: "local" },
   }),
 );
-const ASKER =
-  "9c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab";
+const ASKER = "9c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab";
 const LIMIT = 3;
 
 let tableName: string;
@@ -42,16 +41,13 @@ describe("Questions counted for one asker on one day", () => {
   });
 
   test("are not counted past the limit", async () => {
-    for (let question = 0; question < LIMIT; question++)
-      await store.countIfUnder(ASKER, "2026-12-22", LIMIT);
+    for (let question = 0; question < LIMIT; question++) await store.countIfUnder(ASKER, "2026-12-22", LIMIT);
 
     expect(await store.countIfUnder(ASKER, "2026-12-22", LIMIT)).toBe(false);
   });
 
   test("let no more than the limit through when asked at the same moment", async () => {
-    const asking = Array.from({ length: 10 }, () =>
-      store.countIfUnder(ASKER, "2026-12-22", LIMIT),
-    );
+    const asking = Array.from({ length: 10 }, () => store.countIfUnder(ASKER, "2026-12-22", LIMIT));
 
     const counted = await Promise.all(asking);
 
@@ -59,8 +55,7 @@ describe("Questions counted for one asker on one day", () => {
   });
 
   test("start again on the next day", async () => {
-    for (let question = 0; question < LIMIT; question++)
-      await store.countIfUnder(ASKER, "2026-12-22", LIMIT);
+    for (let question = 0; question < LIMIT; question++) await store.countIfUnder(ASKER, "2026-12-22", LIMIT);
 
     expect(await store.countIfUnder(ASKER, "2026-12-23", LIMIT)).toBe(true);
   });

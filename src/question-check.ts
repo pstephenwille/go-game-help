@@ -17,26 +17,15 @@ export function normalizedQuestion(question: string): string {
 
 function holdsCode(question: string): boolean {
   const codeLines = question.match(CODE_LINE_ENDING)?.length ?? 0;
-  return (
-    CODE_FENCE.test(question) ||
-    MARKUP_TAG.test(question) ||
-    codeLines > MOST_CODE_LINES_IN_A_QUESTION
-  );
+  return CODE_FENCE.test(question) || MARKUP_TAG.test(question) || codeLines > MOST_CODE_LINES_IN_A_QUESTION;
 }
 
 function holdsHiddenOrEncodedText(question: string): boolean {
-  return (
-    HIDDEN_CHARACTER.test(question) ||
-    ENCODED_RUN.test(question) ||
-    PERCENT_ENCODED.test(question)
-  );
+  return HIDDEN_CHARACTER.test(question) || ENCODED_RUN.test(question) || PERCENT_ENCODED.test(question);
 }
 
-export function findQuestionProblem(
-  question: string,
-): QuestionProblem | undefined {
+export function findQuestionProblem(question: string): QuestionProblem | undefined {
   if (LETTER_OUTSIDE_LATIN.test(question)) return "not-in-english";
-  if (holdsHiddenOrEncodedText(question) || holdsCode(question))
-    return "not-plain-text";
+  if (holdsHiddenOrEncodedText(question) || holdsCode(question)) return "not-plain-text";
   return undefined;
 }

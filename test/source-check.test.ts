@@ -49,21 +49,15 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
     "Choose 9×9 or 13×13 instead of the default. pendingBody The default is 19×19.",
     "The size comes from let boardSize = 9; on the Challenge page.",
     'It uses import { point } from "./support/board.ts"; to find Points.',
-  ])(
-    "an answer quoting the site's code is asked again: %s",
-    async (quoting) => {
-      const { help } = helpAnsweringInTurn(quoting, PLAIN);
+  ])("an answer quoting the site's code is asked again: %s", async (quoting) => {
+    const { help } = helpAnsweringInTurn(quoting, PLAIN);
 
-      const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
+    const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
-      expect(answer.text).toBe(PLAIN);
-    },
-  );
+    expect(answer.text).toBe(PLAIN);
+  });
 
-  test.each([
-    "The site won't let you mark your own Stones as dead.",
-    "You can't import or export a Game, and no const time limit applies.",
-  ])(
+  test.each(["The site won't let you mark your own Stones as dead.", "You can't import or export a Game, and no const time limit applies."])(
     "an answer using words that are also code keywords is shown after one ask: %s",
     async (plainEnglish) => {
       const { help, asked } = helpAnsweringInTurn(plainEnglish, PLAIN);
@@ -76,14 +70,10 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
   );
 
   test("a decline may repeat a code name the question itself asks about", async () => {
-    const decline =
-      "I can't help with how the site's code works, such as useMakeMove.";
+    const decline = "I can't help with how the site's code works, such as useMakeMove.";
     const { help, asked } = helpAnsweringInTurn(decline, PLAIN);
 
-    const answer = await sourcesUnrevealed(help).ask(
-      "How does the useMakeMove hook work?",
-      ASKER,
-    );
+    const answer = await sourcesUnrevealed(help).ask("How does the useMakeMove hook work?", ASKER);
 
     expect(answer.text).toBe(decline);
     expect(asked).toHaveLength(1);
@@ -98,11 +88,7 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
   });
 
   test("is asked again only once, and the second answer is shown even if it names them too", async () => {
-    const { help, asked } = helpAnsweringInTurn(
-      NAMING_ITS_SOURCES,
-      NAMING_ITS_SOURCES,
-      PLAIN,
-    );
+    const { help, asked } = helpAnsweringInTurn(NAMING_ITS_SOURCES, NAMING_ITS_SOURCES, PLAIN);
 
     const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
@@ -112,9 +98,7 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
 
   test("a follow-up is asked again with its earlier answers", async () => {
     const earlierSent: unknown[] = [];
-    const earlier = [
-      { question: "How do I sign in?", answer: "Press Sign in." },
-    ];
+    const earlier = [{ question: "How do I sign in?", answer: "Press Sign in." }];
     const help: Help = {
       async ask(_question, _asker, sent): Promise<HelpAnswer> {
         earlierSent.push(sent);

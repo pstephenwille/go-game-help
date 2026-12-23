@@ -102,9 +102,7 @@ describe("A visitor asks Help a question", () => {
   });
 
   test("is counted by the IP address the question came from and the browser id it carries", async () => {
-    const { app, askers } = helpAnswering(
-      "Press Cancel Challenge on Your Games.",
-    );
+    const { app, askers } = helpAnswering("Press Cancel Challenge on Your Games.");
 
     await askQuestion(app, { question: "Can I take back a challenge?" });
 
@@ -112,9 +110,7 @@ describe("A visitor asks Help a question", () => {
   });
 
   test("is counted by the IP address alone when it carries no browser id", async () => {
-    const { app, askers } = helpAnswering(
-      "Press Cancel Challenge on Your Games.",
-    );
+    const { app, askers } = helpAnswering("Press Cancel Challenge on Your Games.");
 
     await askQuestion(app, { question: "Can I take back a challenge?" }, {});
 
@@ -127,20 +123,15 @@ describe("A visitor asks Help a question", () => {
       ["empty", { question: "" }],
       ["longer than 500 characters", { question: "a".repeat(501) }],
       ["not text", { question: 42 }],
-    ])(
-      "is refused when %s, without asking the model",
-      async (_situation, body) => {
-        const { app, asked } = helpAnswering("unused");
+    ])("is refused when %s, without asking the model", async (_situation, body) => {
+      const { app, asked } = helpAnswering("unused");
 
-        const response = await askQuestion(app, body);
+      const response = await askQuestion(app, body);
 
-        expect(response.status).toBe(400);
-        expect(((await response.json()) as { code: string }).code).toBe(
-          "invalid-question",
-        );
-        expect(asked).toEqual([]);
-      },
-    );
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { code: string }).code).toBe("invalid-question");
+      expect(asked).toEqual([]);
+    });
   });
 });
 
@@ -151,9 +142,7 @@ describe("Once Help has reached its spending limit for the month", () => {
     const response = await askQuestion(app, { question: "What is Komi?" });
 
     expect(response.status).toBe(503);
-    expect(((await response.json()) as { code: string }).code).toBe(
-      "help-unavailable",
-    );
+    expect(((await response.json()) as { code: string }).code).toBe("help-unavailable");
   });
 });
 
@@ -164,9 +153,7 @@ describe("After someone has asked Help 20 questions today", () => {
     const response = await askQuestion(app, { question: "What is Komi?" });
 
     expect(response.status).toBe(429);
-    expect(((await response.json()) as { code: string }).code).toBe(
-      "daily-limit-reached",
-    );
+    expect(((await response.json()) as { code: string }).code).toBe("daily-limit-reached");
   });
 });
 
@@ -175,18 +162,15 @@ describe("A question Help won't read", () => {
     ["not-in-english", "Как отменить вызов?"],
     ["not-plain-text", "What is komi?\u200b"],
     ["not-plain-text", "What does <script>alert(1)</script> do?"],
-  ])(
-    "is refused with %s, without asking the model: %s",
-    async (code, question) => {
-      const { app, asked } = helpAnswering("unused");
+  ])("is refused with %s, without asking the model: %s", async (code, question) => {
+    const { app, asked } = helpAnswering("unused");
 
-      const response = await askQuestion(app, { question });
+    const response = await askQuestion(app, { question });
 
-      expect(response.status).toBe(400);
-      expect(((await response.json()) as { code: string }).code).toBe(code);
-      expect(asked).toEqual([]);
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { code: string }).code).toBe(code);
+    expect(asked).toEqual([]);
+  });
 });
 
 describe("A question Help takes", () => {
@@ -220,9 +204,7 @@ describe("A follow-up question", () => {
       answer: string;
       signature: string;
     };
-    expect(signature).toBe(
-      signAnswer(SIGNING_KEY, "Where is that on my phone?", answer),
-    );
+    expect(signature).toBe(signAnswer(SIGNING_KEY, "Where is that on my phone?", answer));
   });
 
   test("reaches Help with the earlier answers Help signed", async () => {
@@ -252,36 +234,26 @@ describe("A follow-up question", () => {
   });
 
   test.each([
-    [
-      "more than 5 earlier answers",
-      Array.from({ length: 6 }, () => signedFirst),
-    ],
+    ["more than 5 earlier answers", Array.from({ length: 6 }, () => signedFirst)],
     ["an earlier answer without its signature", [first]],
     ["earlier answers that aren't a list", signedFirst],
-  ])(
-    "is refused when it brings %s, without asking the model",
-    async (_situation, earlierAnswers) => {
-      const { app, asked } = helpAnswering("unused");
+  ])("is refused when it brings %s, without asking the model", async (_situation, earlierAnswers) => {
+    const { app, asked } = helpAnswering("unused");
 
-      const response = await askQuestion(app, {
-        question: "Where is that on my phone?",
-        earlierAnswers,
-      });
+    const response = await askQuestion(app, {
+      question: "Where is that on my phone?",
+      earlierAnswers,
+    });
 
-      expect(response.status).toBe(400);
-      expect(((await response.json()) as { code: string }).code).toBe(
-        "invalid-question",
-      );
-      expect(asked).toEqual([]);
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { code: string }).code).toBe("invalid-question");
+    expect(asked).toEqual([]);
+  });
 });
 
 describe("Help keeps the questions it is asked", () => {
   test("an answered question is kept with the answer shown, the check's labels, the uncited claims and the model", async () => {
-    const { app, kept } = helpAnswering(
-      "Press Cancel Challenge on Your Games.",
-    );
+    const { app, kept } = helpAnswering("Press Cancel Challenge on Your Games.");
 
     await askQuestion(app, { question: "Can I take back a challenge?" });
 
@@ -335,9 +307,7 @@ describe("Help keeps the questions it is asked", () => {
   });
 
   test("no question is kept with the IP address or the browser id it came from", async () => {
-    const { app, kept } = helpAnswering(
-      "Press Cancel Challenge on Your Games.",
-    );
+    const { app, kept } = helpAnswering("Press Cancel Challenge on Your Games.");
 
     await askQuestion(app, { question: "Can I take back a challenge?" });
     await askQuestion(app, { question: "What is komi?\u200b" });
@@ -350,16 +320,13 @@ describe("Help keeps the questions it is asked", () => {
   test.each([
     ["is empty", { question: "" }],
     ["is longer than 500 characters", { question: "a".repeat(501) }],
-  ])(
-    "a question that %s is not kept, as it isn't a question",
-    async (_situation, body) => {
-      const { app, kept } = helpAnswering("unused");
+  ])("a question that %s is not kept, as it isn't a question", async (_situation, body) => {
+    const { app, kept } = helpAnswering("unused");
 
-      await askQuestion(app, body);
+    await askQuestion(app, body);
 
-      expect(kept).toEqual([]);
-    },
-  );
+    expect(kept).toEqual([]);
+  });
 
   test.each(["daily-limit-reached", "help-unavailable"] as const)(
     "a question refused with %s is not kept, as its text tells nothing new",

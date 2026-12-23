@@ -3,10 +3,8 @@ import type { Help } from "./app.ts";
 import { HELP_MODEL } from "./help-model.ts";
 import { AGA_RULES_ADDRESS } from "./plain-text.ts";
 
-export const ENGLISH_ONLY_REPLY =
-  "Help answers questions in English only. Please ask in English.";
-export const DECLINE_REPLY =
-  "I can only help with using the site and with the Rules of Go as played here. Ask me about one of those.";
+export const ENGLISH_ONLY_REPLY = "Help answers questions in English only. Please ask in English.";
+export const DECLINE_REPLY = "I can only help with using the site and with the Rules of Go as played here. Ask me about one of those.";
 const AGA_LINE = `The full rules are at the American Go Association: ${AGA_RULES_ADDRESS}`;
 const CHECK_CAP_TOKENS = 200;
 
@@ -59,13 +57,9 @@ function tagged(tag: string, text: string): string {
 /** Enum values can come back in other capitals, so they are read in lower case. */
 function readLabels(reply: ModelReply): Labels {
   if (reply.stop_reason !== "end_turn") {
-    throw new Error(
-      `The answer check stopped with ${reply.stop_reason}, so the answer is not shown`,
-    );
+    throw new Error(`The answer check stopped with ${reply.stop_reason}, so the answer is not shown`);
   }
-  const text = reply.content
-    .flatMap((block) => (block.type === "text" ? [block.text] : []))
-    .join("");
+  const text = reply.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
   const labels = JSON.parse(text) as Record<keyof Labels, string>;
   return {
     question_language: labels.question_language.toLowerCase(),
@@ -73,10 +67,7 @@ function readLabels(reply: ModelReply): Labels {
   } as Labels;
 }
 
-export function addedUsage(
-  first: HelpAnswer["usage"],
-  second: HelpAnswer["usage"],
-): HelpAnswer["usage"] {
+export function addedUsage(first: HelpAnswer["usage"], second: HelpAnswer["usage"]): HelpAnswer["usage"] {
   const total: Record<string, number> = {};
   for (const usage of [first, second]) {
     for (const [kind, tokens] of Object.entries(usage)) {
@@ -89,8 +80,7 @@ export function addedUsage(
 function shownText(answer: string, labels: Labels): string {
   if (labels.question_language === "other") return ENGLISH_ONLY_REPLY;
   if (labels.answer_scope === "outside") return DECLINE_REPLY;
-  if (labels.answer_scope === "rules" && !answer.includes(AGA_LINE))
-    return `${answer}\n\n${AGA_LINE}`;
+  if (labels.answer_scope === "rules" && !answer.includes(AGA_LINE)) return `${answer}\n\n${AGA_LINE}`;
   return answer;
 }
 
