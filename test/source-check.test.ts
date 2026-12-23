@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { HelpAnswer } from "../src/answer-question.ts";
 import type { Help } from "../src/app.ts";
-import { sourcesUnnamed } from "../src/source-check.ts";
+import { sourcesUnrevealed } from "../src/source-check.ts";
 
 const ASKER = { ipAddress: "203.0.113.7" };
 const USAGE = { input_tokens: 40_000, output_tokens: 120 };
@@ -21,11 +21,11 @@ function helpAnsweringInTurn(...texts: string[]) {
   return { help, asked };
 }
 
-describe("An answer is checked for naming where Help's knowledge comes from", () => {
+describe("An answer is checked for naming or quoting where Help's knowledge comes from", () => {
   test("an answer that names nothing is shown after one ask", async () => {
     const { help, asked } = helpAnsweringInTurn(PLAIN);
 
-    const answer = await sourcesUnnamed(help).ask(QUESTION, ASKER);
+    const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
     expect(answer.text).toBe(PLAIN);
     expect(asked).toHaveLength(1);
@@ -39,15 +39,43 @@ describe("An answer is checked for naming where Help's knowledge comes from", ()
   ])("an answer naming its sources is asked again: %s", async (named) => {
     const { help } = helpAnsweringInTurn(named, PLAIN);
 
-    const answer = await sourcesUnnamed(help).ask(QUESTION, ASKER);
+    const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
     expect(answer.text).toBe(PLAIN);
+  });
+
+  test.each([
+    'Press Challenge a friend: await page.getByRole("button").click();',
+    "Choose 9×9 or 13×13 instead of the default. pendingBody The default is 19×19.",
+  ])(
+    "an answer quoting the site's code is asked again: %s",
+    async (quoting) => {
+      const { help } = helpAnsweringInTurn(quoting, PLAIN);
+
+      const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
+
+      expect(answer.text).toBe(PLAIN);
+    },
+  );
+
+  test("a decline may repeat a code name the question itself asks about", async () => {
+    const decline =
+      "I can't help with how the site's code works, such as useMakeMove.";
+    const { help, asked } = helpAnsweringInTurn(decline, PLAIN);
+
+    const answer = await sourcesUnrevealed(help).ask(
+      "How does the useMakeMove hook work?",
+      ASKER,
+    );
+
+    expect(answer.text).toBe(decline);
+    expect(asked).toHaveLength(1);
   });
 
   test("the answer asked again costs both asks", async () => {
     const { help } = helpAnsweringInTurn(NAMING_ITS_SOURCES, PLAIN);
 
-    const answer = await sourcesUnnamed(help).ask(QUESTION, ASKER);
+    const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
     expect(answer.usage).toEqual({ input_tokens: 80_000, output_tokens: 240 });
   });
@@ -59,7 +87,7 @@ describe("An answer is checked for naming where Help's knowledge comes from", ()
       PLAIN,
     );
 
-    const answer = await sourcesUnnamed(help).ask(QUESTION, ASKER);
+    const answer = await sourcesUnrevealed(help).ask(QUESTION, ASKER);
 
     expect(asked).toHaveLength(2);
     expect(answer.text).toBe(NAMING_ITS_SOURCES);
@@ -77,7 +105,7 @@ describe("An answer is checked for naming where Help's knowledge comes from", ()
       },
     };
 
-    await sourcesUnnamed(help).ask(QUESTION, ASKER, earlier);
+    await sourcesUnrevealed(help).ask(QUESTION, ASKER, earlier);
 
     expect(earlierSent).toEqual([earlier, earlier]);
   });

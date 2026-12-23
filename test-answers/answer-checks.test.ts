@@ -10,7 +10,11 @@ import {
   toCitableDocument,
 } from "../src/help-sources.ts";
 import { scopeChecked } from "../src/scope-check.ts";
-import { NAMES_ITS_SOURCES, sourcesUnnamed } from "../src/source-check.ts";
+import {
+  NAMES_ITS_SOURCES,
+  quotesCode,
+  sourcesUnrevealed,
+} from "../src/source-check.ts";
 
 const AGA_LINE =
   "The full rules are at the American Go Association: https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
@@ -55,20 +59,6 @@ function recordAnswer(question: string, answer: string, broken: string[]) {
   );
 }
 
-const CODE_SYNTAX =
-  /\bawait\b|\bgetBy\w+\(|\.\w+\(\)|=>|\b(const|let|import|export)\s/;
-const CAMEL_CASE_NAME = /\b[a-z]+[A-Z]\w*/g;
-
-/**
- * Calls, arrow functions, declarations and camelCase names are signs of code
- * quoted from the site's tests. A name the question itself asks about, such as
- * useMakeMove, may be repeated in the answer that declines it.
- */
-function quotesCode(question: string): RegExp {
-  const askedNames = question.match(CAMEL_CASE_NAME) ?? [];
-  const exceptAsked = askedNames.map((name) => `(?!${name}\\b)`).join("");
-  return new RegExp(`${CODE_SYNTAX.source}|\\b${exceptAsked}[a-z]+[A-Z]\\w*`);
-}
 const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
 function checkEveryTurn(turns: Trial[]) {
@@ -79,10 +69,10 @@ function checkEveryTurn(turns: Trial[]) {
       const answering = {
         ask: () => answerQuestion(model, sources, conversation),
       };
-      const answer = await scopeChecked(sourcesUnnamed(answering), model).ask(
-        question,
-        ASKER,
-      );
+      const answer = await scopeChecked(
+        sourcesUnrevealed(answering),
+        model,
+      ).ask(question, ASKER);
       conversation.push(answer.text);
       const broken = findBrokenRules(answer.text, {
         mustSay: check.mustSay,
