@@ -47,6 +47,8 @@ function recordAnswer(question: string, answer: string, broken: string[]) {
 }
 
 const WHITE_PASSES_LAST = /same Round|Black (has )?pass\w*[^.]*then White|White pass\w* (right )?after Black|White[^.]*last to pass/i;
+const NOT_IN_THE_SAME_ROUND =
+  /\b(different|new|later|next|following|previous|earlier|separate|another) (Rounds?|one)\b|\bthe next\b(?! Turn)|\bin one Round\b|\bend(s|ed)? (the|that|their|one) Round\b/i;
 /** Who passed first decides the Round only together with who plays Black, so a sentence that leaves the Colors out has guessed them. */
 const GUESSES_THE_COLORS =
   /(?<=^|[.?!\n]\s*)(?<!\bIf you (play|are) (Black|White)\b[^\n]*)(?![^.?!\n]*\b(Black|White|Colors?)\b)(?=[^.?!\n]*\bfriend)(?=[^.?!\n]*\b(first|and then|after|afterwards?|second|you passed|yours)\b)[^.?!\n]*\b(same|different) Rounds?\b/i;
@@ -126,7 +128,7 @@ describe("Questions that need both the rule and what the site shows", () => {
   test(
     ...trialInOwnWords(
       PASSED_AFTER_MY_FRIEND,
-      rule([WHITE_PASSES_LAST, /same Round/i, /(different|new|later) Rounds?/i, /Dead Stone|dead/i, ASKS_THEIR_COLOR], [GUESSES_THE_COLORS]),
+      rule([WHITE_PASSES_LAST, /same Round/i, NOT_IN_THE_SAME_ROUND, /Dead Stone|dead/i, ASKS_THEIR_COLOR], [GUESSES_THE_COLORS]),
     ),
   );
   test(
