@@ -205,6 +205,7 @@ test("filling in a Profile", async () => {
   await page.getByRole("textbox", { name: "Player Name" }).fill(name);
   await expect.element(page.getByRole("alertdialog", { name: "Resign?" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Help" }).click();
+  await expect.element(page.getByRole("columnheader", { name: "Komi" })).toBeVisible();
 });
 `);
 
@@ -214,6 +215,7 @@ test("filling in a Profile", async () => {
           '- Fill in the "Player Name" field.',
           '- The site shows the "Resign?" dialog.',
           '- Press the "Help" menu item.',
+          '- The site shows the "Komi" column heading.',
         ].join("\n"),
       );
     });
