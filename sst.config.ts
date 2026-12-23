@@ -18,10 +18,7 @@ const QUESTIONS_PER_SECOND = 2;
 const QUESTION_BURST = 5;
 const SIGNING_KEY_BYTES = 32;
 const DOMAIN_PACKAGE = "node_modules/@pstephenwille/go-game-domain";
-const GLOSSARIES = [
-  "contexts/gameplay/GLOSSARY.md",
-  "contexts/players/GLOSSARY.md",
-];
+const GLOSSARIES = ["contexts/gameplay/GLOSSARY.md", "contexts/players/GLOSSARY.md"];
 
 export default $config({
   app(input) {

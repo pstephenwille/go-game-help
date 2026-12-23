@@ -1,17 +1,9 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, test } from "vitest";
-import type {
-  HelpAnswer,
-  HelpModel,
-  ModelReply,
-} from "../src/answer-question.ts";
+import type { HelpAnswer, HelpModel, ModelReply } from "../src/answer-question.ts";
 import type { Help } from "../src/app.ts";
 import { AGA_RULES_ADDRESS } from "../src/plain-text.ts";
-import {
-  DECLINE_REPLY,
-  ENGLISH_ONLY_REPLY,
-  scopeChecked,
-} from "../src/scope-check.ts";
+import { DECLINE_REPLY, ENGLISH_ONLY_REPLY, scopeChecked } from "../src/scope-check.ts";
 
 const ASKER = { ipAddress: "203.0.113.7" };
 const AGA_LINE = `The full rules are at the American Go Association: ${AGA_RULES_ADDRESS}`;
@@ -26,18 +18,13 @@ function helpAnswering(text: string): Help {
   };
 }
 
-function checkerLabeling(
-  labels: object,
-  stopReason: ModelReply["stop_reason"] = "end_turn",
-) {
+function checkerLabeling(labels: object, stopReason: ModelReply["stop_reason"] = "end_turn") {
   const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
   const checker: HelpModel = {
     async create(request) {
       requests.push(request);
       return {
-        content: [
-          { type: "text", text: JSON.stringify(labels), citations: null },
-        ],
+        content: [{ type: "text", text: JSON.stringify(labels), citations: null }],
         stop_reason: stopReason,
         usage: CHECKING_USAGE,
       };
@@ -56,10 +43,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "site",
     });
 
-    const checked = await scopeChecked(helpAnswering(answer), checker).ask(
-      question,
-      ASKER,
-    );
+    const checked = await scopeChecked(helpAnswering(answer), checker).ask(question, ASKER);
 
     expect(checked.text).toBe(answer);
   });
@@ -95,10 +79,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "site",
     });
 
-    const checked = await scopeChecked(helpAnswering(answer), checker).ask(
-      question,
-      ASKER,
-    );
+    const checked = await scopeChecked(helpAnswering(answer), checker).ask(question, ASKER);
 
     expect(checked.usage).toEqual({ input_tokens: 40_600, output_tokens: 140 });
   });
@@ -109,10 +90,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "outside",
     });
 
-    const checked = await scopeChecked(helpAnswering(answer), checker).ask(
-      question,
-      ASKER,
-    );
+    const checked = await scopeChecked(helpAnswering(answer), checker).ask(question, ASKER);
 
     expect(checked.labels).toEqual({
       questionLanguage: "english",
@@ -127,10 +105,7 @@ describe("Each answer is checked before it is shown", () => {
         answer_scope: "rules",
       });
 
-      const checked = await scopeChecked(
-        helpAnswering("Komi is 7.5."),
-        checker,
-      ).ask("What is komi?", ASKER);
+      const checked = await scopeChecked(helpAnswering("Komi is 7.5."), checker).ask("What is komi?", ASKER);
 
       expect(checked.text).toBe(`Komi is 7.5.\n\n${AGA_LINE}`);
     });
@@ -142,10 +117,7 @@ describe("Each answer is checked before it is shown", () => {
       });
       const withLine = `Komi is 7.5.\n\n${AGA_LINE}`;
 
-      const checked = await scopeChecked(helpAnswering(withLine), checker).ask(
-        "What is komi?",
-        ASKER,
-      );
+      const checked = await scopeChecked(helpAnswering(withLine), checker).ask("What is komi?", ASKER);
 
       expect(checked.text).toBe(withLine);
     });
@@ -157,10 +129,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "outside",
     });
 
-    const checked = await scopeChecked(
-      helpAnswering("Waves crash on the shore…"),
-      checker,
-    ).ask("Write me a poem about the sea.", ASKER);
+    const checked = await scopeChecked(helpAnswering("Waves crash on the shore…"), checker).ask("Write me a poem about the sea.", ASKER);
 
     expect(checked.text).toBe(DECLINE_REPLY);
   });
@@ -171,10 +140,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "decline",
     });
 
-    const checked = await scopeChecked(
-      helpAnswering("I can only answer in English."),
-      checker,
-    ).ask("¿Cómo cancelo un desafío?", ASKER);
+    const checked = await scopeChecked(helpAnswering("I can only answer in English."), checker).ask("¿Cómo cancelo un desafío?", ASKER);
 
     expect(checked.text).toBe(ENGLISH_ONLY_REPLY);
   });
@@ -185,10 +151,7 @@ describe("Each answer is checked before it is shown", () => {
       answer_scope: "Outside",
     });
 
-    const checked = await scopeChecked(helpAnswering("Waves…"), checker).ask(
-      "Write a poem.",
-      ASKER,
-    );
+    const checked = await scopeChecked(helpAnswering("Waves…"), checker).ask("Write a poem.", ASKER);
 
     expect(checked.text).toBe(DECLINE_REPLY);
   });
@@ -196,14 +159,9 @@ describe("Each answer is checked before it is shown", () => {
   test("no answer is shown when the check doesn't finish", async () => {
     const { checker } = checkerLabeling({}, "max_tokens");
 
-    const asking = scopeChecked(helpAnswering(answer), checker).ask(
-      question,
-      ASKER,
-    );
+    const asking = scopeChecked(helpAnswering(answer), checker).ask(question, ASKER);
 
-    await expect(asking).rejects.toThrow(
-      "The answer check stopped with max_tokens, so the answer is not shown",
-    );
+    await expect(asking).rejects.toThrow("The answer check stopped with max_tokens, so the answer is not shown");
   });
 });
 
@@ -231,11 +189,7 @@ describe("A follow-up question being checked", () => {
       },
     ];
 
-    await scopeChecked(help, checker).ask(
-      "Where is that on my phone?",
-      ASKER,
-      earlier,
-    );
+    await scopeChecked(help, checker).ask("Where is that on my phone?", ASKER, earlier);
 
     expect(earlierSent).toEqual([earlier]);
   });

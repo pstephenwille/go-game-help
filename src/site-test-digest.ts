@@ -22,19 +22,8 @@ const FILLS_IN = new Set(["fill", "selectOption", "selectOptions", "type"]);
 const TEST_CALLS = new Set(["test", "it"]);
 const PATTERN_SYNTAX = /[[\](){}*+?|\\]/;
 const OPTIONAL_GROUP = /\([^()]*\)\?/g;
-const SAME_ELEMENT_CALLS = new Set([
-  "query",
-  "elements",
-  "element",
-  "first",
-  "last",
-  "nth",
-]);
-const ABSENT_MATCHERS = new Set([
-  "toBeNull",
-  "toBeInTheDocument",
-  "toBeVisible",
-]);
+const SAME_ELEMENT_CALLS = new Set(["query", "elements", "element", "first", "last", "nth"]);
+const ABSENT_MATCHERS = new Set(["toBeNull", "toBeInTheDocument", "toBeVisible"]);
 const STATE_MATCHERS: Record<string, [string, string]> = {
   toBeDisabled: ["is disabled", "is enabled"],
   toBeEnabled: ["is enabled", "is disabled"],
@@ -53,10 +42,7 @@ const ENDS_A_SENTENCE = /[.!?…]$/;
  * Help reads what a person presses, fills in and sees, not the test code around it,
  * so it can't repeat code, test data or how the site works inside.
  */
-export function digestedSiteTest(
-  file: SourceFile,
-  shared: Map<string, Node> = new Map(),
-): SourceFile {
+export function digestedSiteTest(file: SourceFile, shared: Map<string, Node> = new Map()): SourceFile {
   const program = parsed(file);
   const declared = new Map([...shared, ...declarationsIn(program.body)]);
   const passages = testsIn(program.body, [], { declared, bound: new Map() });
@@ -65,12 +51,8 @@ export function digestedSiteTest(
 
 /** Helpers such as point() live in the site's support files, so every file's declarations are shared. */
 export function digestedSiteTests(files: SourceFile[]): SourceFile[] {
-  const shared = new Map(
-    files.flatMap((file) => [...declarationsIn(parsed(file).body)]),
-  );
-  return files
-    .map((file) => digestedSiteTest(file, shared))
-    .filter((digest) => digest.text !== "");
+  const shared = new Map(files.flatMap((file) => [...declarationsIn(parsed(file).body)]));
+  return files.map((file) => digestedSiteTest(file, shared)).filter((digest) => digest.text !== "");
 }
 
 function parsed(file: SourceFile) {
@@ -83,10 +65,7 @@ function parsed(file: SourceFile) {
 function declarationsIn(statements: Statement[]): Map<string, Node> {
   const declared = new Map<string, Node>();
   for (const statement of statements) {
-    const declaration =
-      statement.type === "ExportNamedDeclaration"
-        ? statement.declaration
-        : statement;
+    const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (declaration?.type === "FunctionDeclaration" && declaration.id) {
       declared.set(declaration.id.name, declaration);
     }
@@ -101,11 +80,7 @@ function declarationsIn(statements: Statement[]): Map<string, Node> {
   return declared;
 }
 
-function testsIn(
-  statements: Statement[],
-  headings: string[],
-  scope: Scope,
-): string[] {
+function testsIn(statements: Statement[], headings: string[], scope: Scope): string[] {
   return statements.flatMap((statement) => {
     if (statement.type !== "ExpressionStatement") return [];
     const call = statement.expression;
@@ -140,32 +115,20 @@ function testCallKind(call: CallExpression): "test" | "describe" | undefined {
 }
 
 function lastFunctionBody(call: CallExpression): Statement[] | undefined {
-  const callback = call.arguments.findLast(
-    (argument) =>
-      argument.type === "ArrowFunctionExpression" ||
-      argument.type === "FunctionExpression",
-  );
+  const callback = call.arguments.findLast((argument) => argument.type === "ArrowFunctionExpression" || argument.type === "FunctionExpression");
   if (!callback) return undefined;
   return bodyStatements(callback);
 }
 
 function bodyStatements(fn: Node): Statement[] | undefined {
-  if (
-    fn.type !== "ArrowFunctionExpression" &&
-    fn.type !== "FunctionExpression" &&
-    fn.type !== "FunctionDeclaration"
-  ) {
+  if (fn.type !== "ArrowFunctionExpression" && fn.type !== "FunctionExpression" && fn.type !== "FunctionDeclaration") {
     return undefined;
   }
   if (fn.body.type === "BlockStatement") return fn.body.body;
   return [{ type: "ExpressionStatement", expression: fn.body } as Statement];
 }
 
-function stepsIn(
-  statements: Statement[],
-  scope: Scope,
-  depth: number,
-): string[] {
+function stepsIn(statements: Statement[], scope: Scope, depth: number): string[] {
   return statements.flatMap((statement) => stepsOf(statement, scope, depth));
 }
 
@@ -180,32 +143,18 @@ function stepsOf(statement: Statement, scope: Scope, depth: number): string[] {
     case "WhileStatement":
       return stepsOf(statement.body, scope, depth);
     case "IfStatement":
-      return [
-        ...stepsOf(statement.consequent, scope, depth),
-        ...(statement.alternate
-          ? stepsOf(statement.alternate, scope, depth)
-          : []),
-      ];
+      return [...stepsOf(statement.consequent, scope, depth), ...(statement.alternate ? stepsOf(statement.alternate, scope, depth) : [])];
     case "VariableDeclaration":
-      return statement.declarations.flatMap((variable) =>
-        variable.init ? stepsOfExpression(variable.init, scope, depth) : [],
-      );
+      return statement.declarations.flatMap((variable) => (variable.init ? stepsOfExpression(variable.init, scope, depth) : []));
     case "ReturnStatement":
-      return statement.argument
-        ? stepsOfExpression(statement.argument, scope, depth)
-        : [];
+      return statement.argument ? stepsOfExpression(statement.argument, scope, depth) : [];
     default:
       return [];
   }
 }
 
-function stepsOfExpression(
-  expression: Node,
-  scope: Scope,
-  depth: number,
-): string[] {
-  const unwrapped =
-    expression.type === "AwaitExpression" ? expression.argument : expression;
+function stepsOfExpression(expression: Node, scope: Scope, depth: number): string[] {
+  const unwrapped = expression.type === "AwaitExpression" ? expression.argument : expression;
   if (unwrapped.type !== "CallExpression") return [];
   const expected = expectedSubject(unwrapped);
   if (expected) {
@@ -213,10 +162,7 @@ function stepsOfExpression(
     return found ? [expectation(unwrapped, found)] : [];
   }
   const callee = unwrapped.callee;
-  if (
-    callee.type === "MemberExpression" &&
-    callee.property.type === "Identifier"
-  ) {
+  if (callee.type === "MemberExpression" && callee.property.type === "Identifier") {
     const action = callee.property.name;
     const found = foundBy(callee.object, scope, depth);
     if (found && PRESSES.has(action)) return [sentence("Press", found)];
@@ -224,35 +170,23 @@ function stepsOfExpression(
     return [];
   }
   const helper = helperCalled(unwrapped, scope, depth);
-  const helperSteps = helper
-    ? stepsIn(helper.statements, helper.scope, depth + 1)
-    : [];
+  const helperSteps = helper ? stepsIn(helper.statements, helper.scope, depth + 1) : [];
   if (helperSteps.length > 0) return helperSteps;
-  const handed = unwrapped.arguments
-    .map((argument) => foundBy(argument, scope, depth))
-    .find((found) => found !== undefined);
+  const handed = unwrapped.arguments.map((argument) => foundBy(argument, scope, depth)).find((found) => found !== undefined);
   return helper && handed ? [sentence("Press", handed)] : [];
 }
 
 function expectation(assertion: CallExpression, found: Found): string {
   const callee = assertion.callee;
-  if (
-    callee.type !== "MemberExpression" ||
-    callee.property.type !== "Identifier"
-  ) {
+  if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") {
     return sentence("The site shows", found);
   }
   const matcher = callee.property.name;
-  const negated =
-    callee.object.type === "MemberExpression" &&
-    callee.object.property.type === "Identifier" &&
-    callee.object.property.name === "not";
+  const negated = callee.object.type === "MemberExpression" && callee.object.property.type === "Identifier" && callee.object.property.name === "not";
   const [expectedLength] = assertion.arguments;
   const absent =
     (ABSENT_MATCHERS.has(matcher) && (negated || matcher === "toBeNull")) ||
-    (matcher === "toHaveLength" &&
-      expectedLength?.type === "NumericLiteral" &&
-      expectedLength.value === 0);
+    (matcher === "toHaveLength" && expectedLength?.type === "NumericLiteral" && expectedLength.value === 0);
   if (absent) return sentence("The site doesn't show", found);
   const states = STATE_MATCHERS[matcher];
   if (states) {
@@ -264,10 +198,7 @@ function expectation(assertion: CallExpression, found: Found): string {
 
 function expectedSubject(call: CallExpression): Node | undefined {
   let current: Node = call;
-  while (
-    current.type === "CallExpression" ||
-    current.type === "MemberExpression"
-  ) {
+  while (current.type === "CallExpression" || current.type === "MemberExpression") {
     if (current.type === "CallExpression") {
       if (isExpect(current.callee)) return current.arguments[0];
       current = current.callee;
@@ -289,19 +220,12 @@ function isExpect(callee: Node): boolean {
   );
 }
 
-function foundBy(
-  node: Node | undefined,
-  scope: Scope,
-  depth: number,
-): Found | undefined {
+function foundBy(node: Node | undefined, scope: Scope, depth: number): Found | undefined {
   if (!node) return undefined;
   const unwrapped = node.type === "AwaitExpression" ? node.argument : node;
   if (unwrapped.type !== "CallExpression") return undefined;
   const callee = unwrapped.callee;
-  if (
-    callee.type === "MemberExpression" &&
-    callee.property.type === "Identifier"
-  ) {
+  if (callee.type === "MemberExpression" && callee.property.type === "Identifier") {
     const finder = callee.property.name;
     const [first, second] = unwrapped.arguments;
     if (finder === "getByRole" && first) {
@@ -313,8 +237,7 @@ function foundBy(
       const name = textOf(first, scope);
       return name === undefined ? undefined : { name };
     }
-    if (SAME_ELEMENT_CALLS.has(finder))
-      return foundBy(callee.object, scope, depth);
+    if (SAME_ELEMENT_CALLS.has(finder)) return foundBy(callee.object, scope, depth);
     return undefined;
   }
   const helper = helperCalled(unwrapped, scope, depth);
@@ -329,13 +252,8 @@ function foundBy(
   return undefined;
 }
 
-function helperCalled(
-  call: CallExpression,
-  scope: Scope,
-  depth: number,
-): { statements: Statement[]; scope: Scope } | undefined {
-  if (depth >= MOST_NESTED_HELPERS || call.callee.type !== "Identifier")
-    return undefined;
+function helperCalled(call: CallExpression, scope: Scope, depth: number): { statements: Statement[]; scope: Scope } | undefined {
+  if (depth >= MOST_NESTED_HELPERS || call.callee.type !== "Identifier") return undefined;
   const helper = scope.declared.get(call.callee.name);
   const statements = helper && bodyStatements(helper);
   if (!helper || !statements || !("params" in helper)) return undefined;
@@ -354,11 +272,7 @@ function nameOption(node: Node | undefined, scope: Scope): string | undefined {
   const options = resolved(node, scope);
   if (options?.type !== "ObjectExpression") return undefined;
   for (const property of options.properties) {
-    if (
-      property.type === "ObjectProperty" &&
-      property.key.type === "Identifier" &&
-      property.key.name === "name"
-    ) {
+    if (property.type === "ObjectProperty" && property.key.type === "Identifier" && property.key.name === "name") {
       return textOf(property.value, scope);
     }
   }
@@ -388,9 +302,7 @@ function textOf(node: Node, scope: Scope): string | undefined {
       return node.quasis
         .map((quasi, index) => {
           const expression = node.expressions[index] as Expression | undefined;
-          const part = expression
-            ? (textOf(expression, scope) ?? UNKNOWN_PART)
-            : "";
+          const part = expression ? (textOf(expression, scope) ?? UNKNOWN_PART) : "";
           return `${quasi.value.cooked ?? ""}${part}`;
         })
         .join("");
@@ -398,8 +310,7 @@ function textOf(node: Node, scope: Scope): string | undefined {
       return textOf(node.expression, scope);
     case "NewExpression": {
       const [pattern] = node.arguments;
-      const isRegExp =
-        node.callee.type === "Identifier" && node.callee.name === "RegExp";
+      const isRegExp = node.callee.type === "Identifier" && node.callee.name === "RegExp";
       const text = isRegExp && pattern ? textOf(pattern, scope) : undefined;
       return text === undefined ? undefined : plainWords(text);
     }

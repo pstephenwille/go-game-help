@@ -1,8 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  digestedSiteTest,
-  digestedSiteTests,
-} from "../src/site-test-digest.ts";
+import { digestedSiteTest, digestedSiteTests } from "../src/site-test-digest.ts";
 
 function digestOf(text: string): string {
   return digestedSiteTest({ path: "test/challenges.test.tsx", text }).text;
@@ -16,9 +13,7 @@ test("a Challenge is 19×19 unless the Player chooses another size", async () =>
 test("a friend sees the Board Size before accepting", async () => {});
 `);
 
-      expect(digest).toBe(
-        "A Challenge is 19×19 unless the Player chooses another size.\n\nA friend sees the Board Size before accepting.",
-      );
+      expect(digest).toBe("A Challenge is 19×19 unless the Player chooses another size.\n\nA friend sees the Board Size before accepting.");
     });
 
     test("is headed by the names of the describe blocks around it", () => {
@@ -30,9 +25,7 @@ describe("In a real Game", () => {
 });
 `);
 
-      expect(digest).toBe(
-        "In a real Game › White's answer to Black's proposal › can dispute it.",
-      );
+      expect(digest).toBe("In a real Game › White's answer to Black's proposal › can dispute it.");
     });
   });
 
@@ -45,9 +38,7 @@ test("challenging a friend gives a link", async () => {
 });
 `);
 
-      expect(digest).toBe(
-        'Challenging a friend gives a link.\n- Press the "Challenge a friend" button.\n- Press "13×13".',
-      );
+      expect(digest).toBe('Challenging a friend gives a link.\n- Press the "Challenge a friend" button.\n- Press "13×13".');
     });
 
     test("names the field they fill in", () => {
@@ -122,9 +113,7 @@ test("after both pass", async () => {
 });
 `);
 
-      expect(digest).toBe(
-        'After both pass.\n- The site shows "Both sides passed".',
-      );
+      expect(digest).toBe('After both pass.\n- The site shows "Both sides passed".');
     });
   });
 
@@ -207,9 +196,7 @@ test("placing a Stone", async () => {
 });
 `);
 
-    expect(digest).toBe(
-      'Placing a Stone.\n- Press the "Column 5, row 5, empty" button.',
-    );
+    expect(digest).toBe('Placing a Stone.\n- Press the "Column 5, row 5, empty" button.');
   });
 
   test("counts handing what it finds to the file's own helper as pressing it", () => {
@@ -222,15 +209,11 @@ test("touching a Point previews a Stone", async () => {
 });
 `);
 
-    expect(digest).toBe(
-      'Touching a Point previews a Stone.\n- Press the "Column 5, row 5, empty" button.',
-    );
+    expect(digest).toBe('Touching a Point previews a Stone.\n- Press the "Column 5, row 5, empty" button.');
   });
 
   test("keeps the file's path, so Help's citations still name it", () => {
-    expect(
-      digestedSiteTest({ path: "test/play.test.tsx", text: "" }).path,
-    ).toBe("test/play.test.tsx");
+    expect(digestedSiteTest({ path: "test/play.test.tsx", text: "" }).path).toBe("test/play.test.tsx");
   });
 });
 

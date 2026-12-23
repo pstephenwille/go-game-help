@@ -46,10 +46,7 @@ function helpAnswering() {
   };
 }
 
-async function askTimes(
-  times: number,
-  ask: () => Promise<unknown>,
-): Promise<void> {
+async function askTimes(times: number, ask: () => Promise<unknown>): Promise<void> {
   for (let question = 0; question < times; question++) await ask();
 }
 
@@ -59,9 +56,7 @@ describe("Help limits each person asking to 20 questions a day", () => {
     const { help, asked } = helpAnswering();
     const limited = dailyLimited(help, questions, () => DECEMBER_22);
 
-    await askTimes(DAILY_LIMIT, () =>
-      limited.ask("What is Komi?", aliceAtHome),
-    );
+    await askTimes(DAILY_LIMIT, () => limited.ask("What is Komi?", aliceAtHome));
 
     expect(asked).toHaveLength(DAILY_LIMIT);
   });
@@ -70,15 +65,11 @@ describe("Help limits each person asking to 20 questions a day", () => {
     const { questions } = questionsCounted();
     const { help, asked } = helpAnswering();
     const limited = dailyLimited(help, questions, () => DECEMBER_22);
-    await askTimes(DAILY_LIMIT, () =>
-      limited.ask("What is Komi?", aliceAtHome),
-    );
+    await askTimes(DAILY_LIMIT, () => limited.ask("What is Komi?", aliceAtHome));
 
     const asking = limited.ask("What is Komi?", aliceAtHome);
 
-    await expect(asking).rejects.toEqual(
-      new HelpProblem("daily-limit-reached"),
-    );
+    await expect(asking).rejects.toEqual(new HelpProblem("daily-limit-reached"));
     expect(asked).toHaveLength(DAILY_LIMIT);
   });
 
@@ -86,9 +77,7 @@ describe("Help limits each person asking to 20 questions a day", () => {
     const { questions } = questionsCounted();
     const { help } = helpAnswering();
     const limited = dailyLimited(help, questions, () => DECEMBER_22);
-    await askTimes(DAILY_LIMIT, () =>
-      limited.ask("What is Komi?", aliceAtHome),
-    );
+    await askTimes(DAILY_LIMIT, () => limited.ask("What is Komi?", aliceAtHome));
 
     const answer = await limited.ask("What is Komi?", bobAtTheSameCafe);
 
@@ -100,9 +89,7 @@ describe("Help limits each person asking to 20 questions a day", () => {
     const { help } = helpAnswering();
     let today = DECEMBER_22;
     const limited = dailyLimited(help, questions, () => today);
-    await askTimes(DAILY_LIMIT, () =>
-      limited.ask("What is Komi?", aliceAtHome),
-    );
+    await askTimes(DAILY_LIMIT, () => limited.ask("What is Komi?", aliceAtHome));
 
     today = new Date("2026-12-23T00:00:00Z");
     const answer = await limited.ask("What is Komi?", aliceAtHome);
@@ -114,10 +101,7 @@ describe("Help limits each person asking to 20 questions a day", () => {
     const { questions, counts } = questionsCounted();
     const { help } = helpAnswering();
 
-    await dailyLimited(help, questions, () => DECEMBER_22).ask(
-      "What is Komi?",
-      aliceAtHome,
-    );
+    await dailyLimited(help, questions, () => DECEMBER_22).ask("What is Komi?", aliceAtHome);
 
     const [key] = counts.keys();
     expect(key).not.toContain(aliceAtHome.ipAddress);
@@ -130,11 +114,7 @@ describe("A follow-up question under the daily limit", () => {
     const { questions } = questionsCounted();
     const earlierSent: unknown[] = [];
     const help = {
-      async ask(
-        _question: string,
-        _asker: unknown,
-        earlier?: unknown,
-      ): Promise<HelpAnswer> {
+      async ask(_question: string, _asker: unknown, earlier?: unknown): Promise<HelpAnswer> {
         earlierSent.push(earlier);
         return {
           text: "An answer.",
@@ -143,15 +123,9 @@ describe("A follow-up question under the daily limit", () => {
         };
       },
     };
-    const earlier = [
-      { question: "What is Komi?", answer: "7.5 points for White." },
-    ];
+    const earlier = [{ question: "What is Komi?", answer: "7.5 points for White." }];
 
-    await dailyLimited(help, questions, () => DECEMBER_22).ask(
-      "Why 7.5?",
-      aliceAtHome,
-      earlier,
-    );
+    await dailyLimited(help, questions, () => DECEMBER_22).ask("Why 7.5?", aliceAtHome, earlier);
 
     expect(earlierSent).toEqual([earlier]);
   });

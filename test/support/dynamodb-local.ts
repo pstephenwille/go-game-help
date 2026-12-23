@@ -11,13 +11,7 @@ declare module "vitest" {
 }
 
 export default async function startDynamoDbLocal(project: TestProject) {
-  const container = await new GenericContainer(IMAGE)
-    .withExposedPorts(PORT)
-    .withWaitStrategy(Wait.forListeningPorts())
-    .start();
-  project.provide(
-    "dynamoDbEndpoint",
-    `http://${container.getHost()}:${container.getMappedPort(PORT)}`,
-  );
+  const container = await new GenericContainer(IMAGE).withExposedPorts(PORT).withWaitStrategy(Wait.forListeningPorts()).start();
+  project.provide("dynamoDbEndpoint", `http://${container.getHost()}:${container.getMappedPort(PORT)}`);
   return () => container.stop();
 }

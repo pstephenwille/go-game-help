@@ -31,9 +31,7 @@ beforeEach(async () => {
 });
 
 async function keptEntries() {
-  const { Items } = await database.send(
-    new ScanCommand({ TableName: tableName }),
-  );
+  const { Items } = await database.send(new ScanCommand({ TableName: tableName }));
   return Items ?? [];
 }
 
@@ -75,8 +73,6 @@ describe("A question kept in the log", () => {
     });
 
     const [entry] = await keptEntries();
-    expect(entry?.expiresAt).toBe(
-      Date.parse("2027-01-22T15:04:05.000Z") / 1000,
-    );
+    expect(entry?.expiresAt).toBe(Date.parse("2027-01-22T15:04:05.000Z") / 1000);
   });
 });

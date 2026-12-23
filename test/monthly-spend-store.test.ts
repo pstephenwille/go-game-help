@@ -47,9 +47,7 @@ describe("Help's spending, kept by month", () => {
   });
 
   test("counts answers added at the same moment, losing none", async () => {
-    const answers = Array.from({ length: 20 }, () =>
-      store.add("2026-12", 1_000),
-    );
+    const answers = Array.from({ length: 20 }, () => store.add("2026-12", 1_000));
 
     await Promise.all(answers);
 

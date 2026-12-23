@@ -1,11 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { HelpAnswer } from "../src/answer-question.ts";
 import { HelpProblem } from "../src/help-problem.ts";
-import {
-  costInMicrodollars,
-  type MonthlySpend,
-  spendCapped,
-} from "../src/spend-cap.ts";
+import { costInMicrodollars, type MonthlySpend, spendCapped } from "../src/spend-cap.ts";
 
 const DECEMBER = new Date("2026-12-22T10:00:00Z");
 const ASKER = { ipAddress: "203.0.113.7" };
@@ -72,10 +68,7 @@ describe("Help under its $5 monthly spend cap", () => {
       const { spend, totals } = spendSoFar(4_000_000);
       const { help } = helpThatCosts(usage);
 
-      const answer = await spendCapped(help, spend, () => DECEMBER).ask(
-        "What is Komi?",
-        ASKER,
-      );
+      const answer = await spendCapped(help, spend, () => DECEMBER).ask("What is Komi?", ASKER);
 
       expect(answer.text).toBe("An answer.");
       expect(totals.get("2026-12")).toBe(4_000_000 + costInMicrodollars(usage));
@@ -87,10 +80,7 @@ describe("Help under its $5 monthly spend cap", () => {
       const { spend } = spendSoFar(CAP_IN_MICRODOLLARS);
       const { help, asked } = helpThatCosts(usage);
 
-      const asking = spendCapped(help, spend, () => DECEMBER).ask(
-        "What is Komi?",
-        ASKER,
-      );
+      const asking = spendCapped(help, spend, () => DECEMBER).ask("What is Komi?", ASKER);
 
       await expect(asking).rejects.toEqual(new HelpProblem("help-unavailable"));
       expect(asked).toEqual([]);
@@ -115,11 +105,7 @@ describe("A follow-up question under the spend cap", () => {
     const { spend } = spendSoFar(0);
     const earlierSent: unknown[] = [];
     const help = {
-      async ask(
-        _question: string,
-        _asker: unknown,
-        earlier?: unknown,
-      ): Promise<HelpAnswer> {
+      async ask(_question: string, _asker: unknown, earlier?: unknown): Promise<HelpAnswer> {
         earlierSent.push(earlier);
         return {
           text: "An answer.",
@@ -128,15 +114,9 @@ describe("A follow-up question under the spend cap", () => {
         };
       },
     };
-    const earlier = [
-      { question: "What is Komi?", answer: "7.5 points for White." },
-    ];
+    const earlier = [{ question: "What is Komi?", answer: "7.5 points for White." }];
 
-    await spendCapped(help, spend, () => DECEMBER).ask(
-      "Why 7.5?",
-      ASKER,
-      earlier,
-    );
+    await spendCapped(help, spend, () => DECEMBER).ask("Why 7.5?", ASKER, earlier);
 
     expect(earlierSent).toEqual([earlier]);
   });

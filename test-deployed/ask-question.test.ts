@@ -6,13 +6,8 @@ const API_URL_PARAMETER = "/go-game/dev/help/api-url";
 let apiUrl: string;
 
 beforeAll(async () => {
-  const { Parameter } = await new SSMClient({ region: "us-east-1" }).send(
-    new GetParameterCommand({ Name: API_URL_PARAMETER }),
-  );
-  if (!Parameter?.Value)
-    throw new Error(
-      `${API_URL_PARAMETER} is not set: has go-game-help deployed?`,
-    );
+  const { Parameter } = await new SSMClient({ region: "us-east-1" }).send(new GetParameterCommand({ Name: API_URL_PARAMETER }));
+  if (!Parameter?.Value) throw new Error(`${API_URL_PARAMETER} is not set: has go-game-help deployed?`);
   apiUrl = Parameter.Value;
 });
 
@@ -31,9 +26,7 @@ describe("The deployed Help", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { answer: string }).answer).toContain(
-      "7.5",
-    );
+    expect(((await response.json()) as { answer: string }).answer).toContain("7.5");
   });
 
   test("answers a follow-up in light of the signed earlier answer", async () => {
@@ -49,9 +42,7 @@ describe("The deployed Help", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { answer: string }).answer).toMatch(
-      /tie/i,
-    );
+    expect(((await response.json()) as { answer: string }).answer).toMatch(/tie/i);
   });
 
   test("refuses an empty question", async () => {

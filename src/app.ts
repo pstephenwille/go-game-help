@@ -21,31 +21,20 @@ export interface Exchange {
 }
 
 export interface Help {
-  ask(
-    question: string,
-    asker: Asker,
-    earlier?: Exchange[],
-  ): Promise<HelpAnswer>;
+  ask(question: string, asker: Asker, earlier?: Exchange[]): Promise<HelpAnswer>;
 }
 
 const LONGEST_QUESTION = 500;
 
 function readQuestion(body: unknown): string {
   const question = (body as { question?: unknown } | null)?.question;
-  if (
-    typeof question !== "string" ||
-    question.length === 0 ||
-    question.length > LONGEST_QUESTION
-  ) {
+  if (typeof question !== "string" || question.length === 0 || question.length > LONGEST_QUESTION) {
     throw new HelpProblem("invalid-question");
   }
   return normalizedQuestion(question);
 }
 
-async function refuseUnreadable(
-  question: string,
-  questionLog: QuestionLog,
-): Promise<void> {
+async function refuseUnreadable(question: string, questionLog: QuestionLog): Promise<void> {
   const problem = findQuestionProblem(question);
   if (!problem) return;
   await questionLog.keep({
@@ -56,15 +45,9 @@ async function refuseUnreadable(
   throw new HelpProblem(problem);
 }
 
-function answeredEntry(
-  question: string,
-  earlier: Exchange[],
-  answer: HelpAnswer,
-): AnsweredQuestion {
+function answeredEntry(question: string, earlier: Exchange[], answer: HelpAnswer): AnsweredQuestion {
   if (!answer.labels) {
-    throw new Error(
-      "The answer came without the answer check's labels: is Help scope-checked?",
-    );
+    throw new Error("The answer came without the answer check's labels: is Help scope-checked?");
   }
   return {
     outcome: "answered",
@@ -83,11 +66,7 @@ interface Environment {
 
 const BROWSER_ID_HEADER = "help-browser-id";
 
-export function createApp(
-  help: Help,
-  signingKey: string,
-  questionLog: QuestionLog,
-) {
+export function createApp(help: Help, signingKey: string, questionLog: QuestionLog) {
   const app = new Hono<Environment>();
 
   app.post("/questions", async (context) => {
@@ -99,10 +78,7 @@ export function createApp(
     if (browserId) asker.browserId = browserId;
     const question = readQuestion(body);
     await refuseUnreadable(question, questionLog);
-    const earlier = readEarlierAnswers(
-      (body as { earlierAnswers?: unknown } | null)?.earlierAnswers,
-      signingKey,
-    );
+    const earlier = readEarlierAnswers((body as { earlierAnswers?: unknown } | null)?.earlierAnswers, signingKey);
     const answer = await help.ask(question, asker, earlier);
     await questionLog.keep(answeredEntry(question, earlier, answer));
     return context.json({
@@ -113,11 +89,9 @@ export function createApp(
 
   app.onError((error, context) => {
     if (!(error instanceof HelpProblem)) throw error;
-    return context.json(
-      { title: error.message, status: error.status, code: error.code },
-      error.status,
-      { "content-type": "application/problem+json" },
-    );
+    return context.json({ title: error.message, status: error.status, code: error.code }, error.status, {
+      "content-type": "application/problem+json",
+    });
   });
 
   return app;

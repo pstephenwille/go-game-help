@@ -26,41 +26,21 @@ const sourcesBucket = s3SourceBucket(sourcesBucketName);
 const bundleFolder = requiredEnvironment("LAMBDA_TASK_ROOT");
 const model = claudeModel();
 const database = DynamoDBDocumentClient.from(new DynamoDBClient());
-const spend = new MonthlySpendStore(
-  database,
-  requiredEnvironment("MONTHLY_SPEND_TABLE"),
-);
-const dailyQuestions = new DailyQuestionStore(
-  database,
-  requiredEnvironment("DAILY_QUESTIONS_TABLE"),
-);
+const spend = new MonthlySpendStore(database, requiredEnvironment("MONTHLY_SPEND_TABLE"));
+const dailyQuestions = new DailyQuestionStore(database, requiredEnvironment("DAILY_QUESTIONS_TABLE"));
 const now = () => new Date();
-const questionLog = new QuestionLogStore(
-  database,
-  requiredEnvironment("QUESTION_LOG_TABLE"),
-  now,
-);
+const questionLog = new QuestionLogStore(database, requiredEnvironment("QUESTION_LOG_TABLE"), now);
 
-let loadedSources:
-  | { documents: Promise<Anthropic.DocumentBlockParam[]>; loadedAt: number }
-  | undefined;
+let loadedSources: { documents: Promise<Anthropic.DocumentBlockParam[]>; loadedAt: number } | undefined;
 
 async function loadSources(): Promise<Anthropic.DocumentBlockParam[]> {
-  const siteTests = await readSiteTestsFromBucket(
-    sourcesBucket,
-    sourcesBucketName,
-  );
-  return [...readGlossaries(bundleFolder), ...digestedSiteTests(siteTests)].map(
-    (source) => toCitableDocument(source.path, source.text),
-  );
+  const siteTests = await readSiteTestsFromBucket(sourcesBucket, sourcesBucketName);
+  return [...readGlossaries(bundleFolder), ...digestedSiteTests(siteTests)].map((source) => toCitableDocument(source.path, source.text));
 }
 
 function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {
   const now = Date.now();
-  if (
-    !loadedSources ||
-    now - loadedSources.loadedAt > SOURCES_FRESH_FOR_MILLISECONDS
-  ) {
+  if (!loadedSources || now - loadedSources.loadedAt > SOURCES_FRESH_FOR_MILLISECONDS) {
     const documents = loadSources();
     documents.catch(() => {
       loadedSources = undefined;
@@ -71,19 +51,8 @@ function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {
 }
 
 const answering: Help = {
-  ask: async (question, _asker, earlier = []) =>
-    answerQuestion(
-      model,
-      await helpSources(),
-      conversationOf(earlier, question),
-    ),
+  ask: async (question, _asker, earlier = []) => answerQuestion(model, await helpSources(), conversationOf(earlier, question)),
 };
-const help = dailyLimited(
-  spendCapped(scopeChecked(sourcesUnrevealed(answering), model), spend, now),
-  dailyQuestions,
-  now,
-);
+const help = dailyLimited(spendCapped(scopeChecked(sourcesUnrevealed(answering), model), spend, now), dailyQuestions, now);
 
-export const handler = handle(
-  createApp(help, requiredEnvironment("SIGNING_KEY"), questionLog),
-);
+export const handler = handle(createApp(help, requiredEnvironment("SIGNING_KEY"), questionLog));

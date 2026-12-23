@@ -63,8 +63,6 @@ describe("An answer Help gave", () => {
   test("can't be passed off by moving text between the question and the answer", () => {
     const signature = signAnswer(SIGNING_KEY, "ab", "c");
 
-    expect(
-      isSignedByHelp(SIGNING_KEY, { question: "a", answer: "bc", signature }),
-    ).toBe(false);
+    expect(isSignedByHelp(SIGNING_KEY, { question: "a", answer: "bc", signature })).toBe(false);
   });
 });
