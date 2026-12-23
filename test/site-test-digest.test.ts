@@ -321,6 +321,58 @@ test("both Players see the Board", async () => {
     });
   });
 
+  describe("steps a test groups under a name", () => {
+    test("are listed under that name, so it's clear who does them", () => {
+      const digest = digestOf(`
+test("two Players play", async () => {
+  await test.step("Black passes", async () => {
+    await black.getByRole("button", { name: "Pass" }).click();
+    await expect(black.getByText("You passed.")).toBeVisible();
+  });
+  await test.step("White passes in the same Round", async () => {
+    await white.getByRole("button", { name: "Pass" }).click();
+  });
+});
+`);
+
+      expect(digest).toBe(
+        [
+          "Two Players play.",
+          "- Black passes:",
+          '  - Press the "Pass" button.',
+          '  - The site shows "You passed."',
+          "- White passes in the same Round:",
+          '  - Press the "Pass" button.',
+        ].join("\n"),
+      );
+    });
+
+    test("are listed when the group hands something back to the test", () => {
+      const digest = digestOf(`
+test("a Challenge", async () => {
+  const link = await test.step("the challenger creates a Challenge", async () => {
+    await creator.getByRole("button", { name: "Create Challenge" }).click();
+    return creator.getByLabel("Link for your friend").inputValue();
+  });
+});
+`);
+
+      expect(digest).toBe('A Challenge.\n- The challenger creates a Challenge:\n  - Press the "Create Challenge" button.');
+    });
+
+    test("leave only the name when nothing in the group can be seen", () => {
+      const digest = digestOf(`
+test("a Game", async () => {
+  await test.step("White reloads the page", async () => {
+    await white.reload();
+  });
+});
+`);
+
+      expect(digest).toBe("A Game.\n- White reloads the page.");
+    });
+  });
+
   describe("names a test gives to things inside it", () => {
     test("are read as the words or button they stand for", () => {
       const digest = digestOf(`
