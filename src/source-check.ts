@@ -4,16 +4,36 @@ import { addedUsage } from "./scope-check.ts";
 export const NAMES_ITS_SOURCES =
   /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
 
+const CODE_SYNTAX =
+  /\bawait\b|\bgetBy\w+\(|\.\w+\(\)|=>|\b(const|let|import|export)\s/;
+const CAMEL_CASE_NAME = /\b[a-z]+[A-Z]\w*/g;
+
 /**
- * Haiku 5.5 names its documents and tests despite its instructions, and a
- * second ask usually words the answer without them. Only one more ask is
- * made, so a stubborn answer costs at most twice; it is then shown as it is.
+ * Calls, arrow functions, declarations and camelCase names are signs of code
+ * quoted from the site's tests. A name the question itself asks about, such as
+ * useMakeMove, may be repeated in the answer that declines it.
  */
-export function sourcesUnnamed(help: Help): Help {
+export function quotesCode(question: string): RegExp {
+  const askedNames = question.match(CAMEL_CASE_NAME) ?? [];
+  const exceptAsked = askedNames.map((name) => `(?!${name}\\b)`).join("");
+  return new RegExp(`${CODE_SYNTAX.source}|\\b${exceptAsked}[a-z]+[A-Z]\\w*`);
+}
+
+function revealsItsSources(question: string, answer: string): boolean {
+  return NAMES_ITS_SOURCES.test(answer) || quotesCode(question).test(answer);
+}
+
+/**
+ * Haiku 5.5 names its documents and tests, and sometimes quotes their code,
+ * despite its instructions; a second ask usually answers without them. Only
+ * one more ask is made, so a stubborn answer costs at most twice; it is then
+ * shown as it is.
+ */
+export function sourcesUnrevealed(help: Help): Help {
   return {
     async ask(question, asker, earlier) {
       const first = await help.ask(question, asker, earlier);
-      if (!NAMES_ITS_SOURCES.test(first.text)) return first;
+      if (!revealsItsSources(question, first.text)) return first;
       const second = await help.ask(question, asker, earlier);
       return { ...second, usage: addedUsage(first.usage, second.usage) };
     },
