@@ -4,7 +4,7 @@ import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { handle } from "hono/aws-lambda";
 import { answerQuestion, conversationOf } from "../answer-question.ts";
 import { createApp, type Help } from "../app.ts";
-import { bedrockModel } from "../bedrock-model.ts";
+import { claudeModel } from "../claude-model.ts";
 import { dailyLimited } from "../daily-limit.ts";
 import { DailyQuestionStore } from "../daily-question-store.ts";
 import { readGlossaries, toCitableDocument } from "../help-sources.ts";
@@ -12,6 +12,7 @@ import { MonthlySpendStore } from "../monthly-spend-store.ts";
 import { QuestionLogStore } from "../question-log-store.ts";
 import { scopeChecked } from "../scope-check.ts";
 import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
+import { sourcesUnnamed } from "../source-check.ts";
 import { spendCapped } from "../spend-cap.ts";
 import { requiredEnvironment } from "./required-environment.ts";
 import { s3SourceBucket } from "./s3-source-bucket.ts";
@@ -22,7 +23,7 @@ const SOURCES_FRESH_FOR_MILLISECONDS = 10 * 60 * 1000;
 const sourcesBucketName = requiredEnvironment("SOURCES_BUCKET");
 const sourcesBucket = s3SourceBucket(sourcesBucketName);
 const bundleFolder = requiredEnvironment("LAMBDA_TASK_ROOT");
-const model = bedrockModel();
+const model = claudeModel();
 const database = DynamoDBDocumentClient.from(new DynamoDBClient());
 const spend = new MonthlySpendStore(
   database,
@@ -77,7 +78,7 @@ const answering: Help = {
     ),
 };
 const help = dailyLimited(
-  spendCapped(scopeChecked(answering, model), spend, now),
+  spendCapped(scopeChecked(sourcesUnnamed(answering), model), spend, now),
   dailyQuestions,
   now,
 );

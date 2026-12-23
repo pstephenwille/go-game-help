@@ -3,7 +3,7 @@ import type { Exchange } from "./app.ts";
 import { HELP_MODEL } from "./help-model.ts";
 import { HELP_INSTRUCTIONS } from "./instructions.ts";
 import { asPlainText } from "./plain-text.ts";
-import type { AnswerLabels } from "./scope-check.ts";
+import { type AnswerLabels, DECLINE_REPLY } from "./scope-check.ts";
 
 export interface ModelReply {
   content: Anthropic.ContentBlock[];
@@ -87,9 +87,13 @@ export async function answerQuestion(
   const reply = await model.create({
     model: HELP_MODEL.id,
     max_tokens: ANSWER_CAP_TOKENS,
+    thinking: { type: "disabled" },
     system: HELP_INSTRUCTIONS,
     messages: asMessages(sources, conversation),
   });
+  if (reply.stop_reason === "refusal") {
+    return { text: DECLINE_REPLY, uncitedClaims: [], usage: reply.usage };
+  }
   const textBlocks = reply.content.filter(
     (block): block is Anthropic.TextBlock => block.type === "text",
   );

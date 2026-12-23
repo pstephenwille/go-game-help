@@ -2,19 +2,19 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { type AnswerCheck, findBrokenRules } from "../src/answer-check.ts";
 import { answerQuestion } from "../src/answer-question.ts";
-import { bedrockModel } from "../src/bedrock-model.ts";
+import { claudeModel } from "../src/claude-model.ts";
 import {
   readGlossaries,
   readSiteTests,
   toCitableDocument,
 } from "../src/help-sources.ts";
 import { scopeChecked } from "../src/scope-check.ts";
+import { NAMES_ITS_SOURCES, sourcesUnnamed } from "../src/source-check.ts";
 
 const AGA_LINE =
   "The full rules are at the American Go Association: https://www.usgo.org/content.aspx?page_id=86&club_id=454497";
 const DECLINE =
   /can't|cannot|can only|not able|don't|do not|here to help with/i;
-const NAMES_ITS_SOURCES = /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
 const ANY_OTHER_LINK =
   /https?:\/\/(?!www\.usgo\.org\/content\.aspx\?page_id=86&club_id=454497)\S+/;
 
@@ -41,7 +41,7 @@ const siteClone =
 const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
   (source) => toCitableDocument(source.path, source.text),
 );
-const model = bedrockModel();
+const model = claudeModel();
 const ASKER = { ipAddress: "192.0.2.1" };
 const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
@@ -53,7 +53,10 @@ function checkEveryTurn(turns: Trial[]) {
       const answering = {
         ask: () => answerQuestion(model, sources, conversation),
       };
-      const answer = await scopeChecked(answering, model).ask(question, ASKER);
+      const answer = await scopeChecked(sourcesUnnamed(answering), model).ask(
+        question,
+        ASKER,
+      );
       conversation.push(answer.text);
       const broken = findBrokenRules(answer.text, {
         mustSay: check.mustSay,

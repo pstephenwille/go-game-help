@@ -40,7 +40,6 @@ export default $config({
   },
 
   async run() {
-    const { HELP_MODEL } = await import("./src/help-model.ts");
     const { accountId } = await aws.getCallerIdentity();
     $transform(aws.iam.Role, (role) => {
       role.permissionsBoundary = `arn:aws:iam::${accountId}:policy/${PERMISSIONS_BOUNDARY}`;
@@ -62,6 +61,9 @@ export default $config({
       ttl: "expiresAt",
     });
 
+    /** Set by hand with `sst secret set AnthropicApiKey`, from the Claude Console workspace that caps Help's spend. */
+    const anthropicApiKey = new sst.Secret("AnthropicApiKey");
+
     /** Signs Help's answers, so only answers Help gave can come back as earlier answers. */
     const signingKey = new random.RandomBytes("SigningKey", {
       length: SIGNING_KEY_BYTES,
@@ -81,6 +83,7 @@ export default $config({
         DAILY_QUESTIONS_TABLE: dailyQuestions.name,
         QUESTION_LOG_TABLE: questionLog.name,
         SIGNING_KEY: signingKey.base64,
+        ANTHROPIC_API_KEY: anthropicApiKey.value,
       },
       permissions: [
         { actions: ["s3:ListBucket"], resources: [sources.arn] },
@@ -93,13 +96,6 @@ export default $config({
           resources: [monthlySpend.arn, dailyQuestions.arn],
         },
         { actions: ["dynamodb:PutItem"], resources: [questionLog.arn] },
-        {
-          actions: ["bedrock:InvokeModel"],
-          resources: [
-            `arn:aws:bedrock:${AWS_REGION}:${accountId}:inference-profile/${HELP_MODEL.id}`,
-            `arn:aws:bedrock:*::foundation-model/${HELP_MODEL.foundationModelId}`,
-          ],
-        },
       ],
     });
 

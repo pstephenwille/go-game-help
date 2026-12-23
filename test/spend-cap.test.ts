@@ -16,15 +16,25 @@ describe("What an answer costs", () => {
     const usage = {
       input_tokens: 1_000,
       cache_creation_input_tokens: 40_000,
-      cache_read_input_tokens: 200_000,
+      cache_read_input_tokens: 50_000,
       output_tokens: 300,
     };
 
-    expect(costInMicrodollars(usage)).toBe(1_000 + 50_000 + 20_000 + 1_500);
+    expect(costInMicrodollars(usage)).toBe(100 + 5_000 + 500 + 150);
+  });
+
+  test("charges every token at the long-prompt prices when the prompt is over 100,000 tokens", () => {
+    const usage = {
+      input_tokens: 1_000,
+      cache_read_input_tokens: 120_000,
+      output_tokens: 300,
+    };
+
+    expect(costInMicrodollars(usage)).toBe(500 + 6_000 + 750);
   });
 
   test("counts tokens a reply leaves out as none", () => {
-    expect(costInMicrodollars({ input_tokens: 10, output_tokens: 2 })).toBe(20);
+    expect(costInMicrodollars({ input_tokens: 10, output_tokens: 2 })).toBe(2);
   });
 });
 

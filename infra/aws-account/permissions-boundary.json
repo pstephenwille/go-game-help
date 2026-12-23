@@ -17,15 +17,6 @@
       ]
     },
     {
-      "Sid": "ClaudeOnBedrock",
-      "Effect": "Allow",
-      "Action": "bedrock:InvokeModel",
-      "Resource": [
-        "arn:aws:bedrock:*:ACCOUNT_ID:inference-profile/*anthropic.claude-*",
-        "arn:aws:bedrock:*::foundation-model/anthropic.claude-*"
-      ]
-    },
-    {
       "Sid": "Logs",
       "Effect": "Allow",
       "Action": [
