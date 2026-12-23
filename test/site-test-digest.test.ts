@@ -1,0 +1,241 @@
+import { describe, expect, test } from "vitest";
+import {
+  digestedSiteTest,
+  digestedSiteTests,
+} from "../src/site-test-digest.ts";
+
+function digestOf(text: string): string {
+  return digestedSiteTest({ path: "test/challenges.test.tsx", text }).text;
+}
+
+describe("A site test file, digested for Help", () => {
+  describe("each test", () => {
+    test("becomes a passage headed by its name", () => {
+      const digest = digestOf(`
+test("a Challenge is 19×19 unless the Player chooses another size", async () => {});
+test("a friend sees the Board Size before accepting", async () => {});
+`);
+
+      expect(digest).toBe(
+        "a Challenge is 19×19 unless the Player chooses another size\n\na friend sees the Board Size before accepting",
+      );
+    });
+
+    test("is headed by the names of the describe blocks around it", () => {
+      const digest = digestOf(`
+describe("In a real Game", () => {
+  describe("White's answer to Black's proposal", () => {
+    test("can dispute it", async () => {});
+  });
+});
+`);
+
+      expect(digest).toBe(
+        "In a real Game › White's answer to Black's proposal › can dispute it",
+      );
+    });
+  });
+
+  describe("each step a person takes", () => {
+    test("names what they press, by its role and name", () => {
+      const digest = digestOf(`
+test("challenging a friend gives a link", async () => {
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await page.getByText("13×13").click();
+});
+`);
+
+      expect(digest).toBe(
+        'challenging a friend gives a link\n- presses the button "Challenge a friend"\n- presses "13×13"',
+      );
+    });
+
+    test("names the field they fill in", () => {
+      const digest = digestOf(`
+test("a Player signs in", async () => {
+  await page.getByLabel("Email").fill(email);
+});
+`);
+
+      expect(digest).toBe('a Player signs in\n- fills in "Email"');
+    });
+  });
+
+  describe("each thing the site shows", () => {
+    test("is quoted, whether found by text, label or role", () => {
+      const digest = digestOf(`
+test("challenging a friend gives a link", async () => {
+  await expect.element(page.getByLabelText("Link for your friend")).toHaveValue(link);
+  await expect.element(page.getByText("A 9×9 Game")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
+});
+`);
+
+      expect(digest).toBe(
+        'challenging a friend gives a link\n- sees "Link for your friend"\n- sees "A 9×9 Game"\n- sees the button "Accept"',
+      );
+    });
+
+    test("is quoted when the file's own helper looks for it", () => {
+      const digest = digestOf(`
+async function expectText(text) {
+  await expect.element(page.getByText(text)).toBeVisible();
+}
+const passButton = () => page.getByRole("button", { name: "Pass" });
+const point = (column, row, state) =>
+  page.getByRole("button", { name: \`Column \${column}, row \${row}, \${state}\` });
+
+test("a Black Stone cannot be chosen as dead in practice", async () => {
+  await passButton().click();
+  await point(5, 5, "black stone").click();
+  await expectText("Only the other Player's Stones can be marked dead.");
+});
+`);
+
+      expect(digest).toBe(
+        'a Black Stone cannot be chosen as dead in practice\n- presses the button "Pass"\n- presses the button "Column 5, row 5, black stone"\n- sees "Only the other Player\'s Stones can be marked dead."',
+      );
+    });
+
+    test("is quoted from the file's constants", () => {
+      const digest = digestOf(`
+const YOUR_TURN = "It's your turn.";
+const EMPTY_CENTER = { name: "Column 5, row 5, empty" };
+const CREATORS_NAME = "Ada.Lovelace";
+
+test("two Players play", async () => {
+  await creator.getByRole("button", EMPTY_CENTER).click();
+  await expect(friend.getByText(YOUR_TURN)).toBeVisible();
+  await expect(friend.getByText(\`against \${CREATORS_NAME}.\`)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe(
+        'two Players play\n- presses the button "Column 5, row 5, empty"\n- sees "It\'s your turn."\n- sees "against Ada.Lovelace."',
+      );
+    });
+
+    test("is quoted from a pattern by its plain words", () => {
+      const digest = digestOf(`
+test("after both pass", async () => {
+  await expect.element(page.getByText(/^Both sides passed/)).toBeVisible();
+});
+`);
+
+      expect(digest).toBe('after both pass\n- sees "Both sides passed"');
+    });
+  });
+
+  describe("what the test expects of it", () => {
+    test("says when it must not be there, disabled, enabled or chosen", () => {
+      const digest = digestOf(`
+test("choosing a size", async () => {
+  await expect.element(page.getByText("Saved.")).not.toBeInTheDocument();
+  expect(page.getByRole("button", { name: "Undo" }).query()).toBeNull();
+  expect(page.getByRole("button", { name: /stone/ }).elements()).toHaveLength(0);
+  await expect.element(page.getByRole("button", { name: "Start over" })).toBeDisabled();
+  await expect.element(page.getByRole("button", { name: "Score" })).toBeEnabled();
+  await expect.element(page.getByRole("radio", { name: "19×19" })).toBeChecked();
+  await expect.element(page.getByRole("radio", { name: "9×9" })).not.toBeChecked();
+});
+`);
+
+      expect(digest).toBe(
+        [
+          "choosing a size",
+          '- doesn\'t see "Saved."',
+          '- doesn\'t see the button "Undo"',
+          '- doesn\'t see the button "stone"',
+          '- sees the button "Start over", disabled',
+          '- sees the button "Score", enabled',
+          '- sees the radio "19×19", chosen',
+          '- sees the radio "9×9", not chosen',
+        ].join("\n"),
+      );
+    });
+  });
+
+  describe("everything else in a test", () => {
+    test("is left out: fake services, data, page addresses and checks of requests", () => {
+      const digest = digestOf(`
+const pendingBody = { challengeId, status: "pending", boardSize: 9 };
+
+test("a Player chooses a smaller Board", async () => {
+  services.answer("POST /challenges", { ...pending, status: 201 });
+  await openPage("/challenges/new", creator);
+  expect(services.received("POST /challenges")[0].body).toEqual({ boardSize: 13 });
+  await page.getByTestId("preview").click();
+});
+`);
+
+      expect(digest).toBe("a Player chooses a smaller Board");
+    });
+  });
+
+  test("names a pattern built from text by its plain words, without optional parts", () => {
+    const digest = digestOf(`
+function point(column, row, contents) {
+  return page.getByRole("button", {
+    name: new RegExp(\`^Column \${column}, row \${row}, \${contents}(, last placed)?$\`),
+  });
+}
+test("placing a Stone", async () => {
+  await point(5, 5, "empty").click();
+});
+`);
+
+    expect(digest).toBe(
+      'placing a Stone\n- presses the button "Column 5, row 5, empty"',
+    );
+  });
+
+  test("counts handing what it finds to the file's own helper as pressing it", () => {
+    const digest = digestOf(`
+function touch(locator) {
+  locator.element().dispatchEvent(new PointerEvent("click"));
+}
+test("touching a Point previews a Stone", async () => {
+  touch(page.getByRole("button", { name: "Column 5, row 5, empty" }));
+});
+`);
+
+    expect(digest).toBe(
+      'touching a Point previews a Stone\n- presses the button "Column 5, row 5, empty"',
+    );
+  });
+
+  test("keeps the file's path, so Help's citations still name it", () => {
+    expect(
+      digestedSiteTest({ path: "test/play.test.tsx", text: "" }).path,
+    ).toBe("test/play.test.tsx");
+  });
+});
+
+describe("The site's test files, digested together", () => {
+  const board = {
+    path: "test/support/board.ts",
+    text: `export function point(column, row, contents) {
+  return page.getByRole("button", { name: \`Column \${column}, row \${row}, \${contents}\` });
+}`,
+  };
+  const landing = {
+    path: "test/landing.test.tsx",
+    text: `import { point } from "./support/board.ts";
+test("a visitor places a Stone", async () => {
+  await point(5, 5, "empty").click();
+});`,
+  };
+
+  test("use helpers from the site's support files", () => {
+    expect(digestedSiteTests([board, landing])).toEqual([
+      {
+        path: "test/landing.test.tsx",
+        text: 'a visitor places a Stone\n- presses the button "Column 5, row 5, empty"',
+      },
+    ]);
+  });
+
+  test("leave out files with no tests, such as support files", () => {
+    expect(digestedSiteTests([board]).map((file) => file.path)).toEqual([]);
+  });
+});
