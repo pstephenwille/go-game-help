@@ -168,6 +168,38 @@ describe("A question the model refuses", () => {
   });
 });
 
+describe("A reply that doesn't finish its answer", () => {
+  test.each([
+    "max_tokens",
+    "pause_turn",
+    "model_context_window_exceeded",
+  ] as const)(
+    "isn't shown when it stops with %s, since the answer may be cut off",
+    async (stopReason) => {
+      const { model } = modelReplying(
+        [
+          uncitedText(
+            "Which Stones you can mark depends on whose step it is. Only your",
+          ),
+        ],
+        stopReason,
+      );
+
+      await expect(answerQuestion(model, [glossary], ["Why?"])).rejects.toThrow(
+        `The answer stopped with ${stopReason}, so it is not shown`,
+      );
+    },
+  );
+
+  test("isn't shown when it has no text", async () => {
+    const { model } = modelReplying([uncitedText("  ")]);
+
+    await expect(answerQuestion(model, [glossary], ["Why?"])).rejects.toThrow(
+      "The answer has no text, so it is not shown",
+    );
+  });
+});
+
 describe("A follow-up question", () => {
   test("goes after the earlier question and answer, with the sources sent only once", async () => {
     const { model, requests } = modelReplying([

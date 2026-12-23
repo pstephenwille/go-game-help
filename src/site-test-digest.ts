@@ -36,10 +36,18 @@ const ABSENT_MATCHERS = new Set([
   "toBeVisible",
 ]);
 const STATE_MATCHERS: Record<string, [string, string]> = {
-  toBeDisabled: ["disabled", "enabled"],
-  toBeEnabled: ["enabled", "disabled"],
-  toBeChecked: ["chosen", "not chosen"],
+  toBeDisabled: ["is disabled", "is enabled"],
+  toBeEnabled: ["is enabled", "is disabled"],
+  toBeChecked: ["is chosen", "isn't chosen"],
 };
+/** A visitor says "option" and "field", not the accessibility roles the tests find them by. */
+const VISITOR_WORDS: Record<string, string> = {
+  radio: "option",
+  textbox: "field",
+  alertdialog: "dialog",
+  menuitem: "menu item",
+};
+const ENDS_A_SENTENCE = /[.!?…]$/;
 
 /**
  * Help reads what a person presses, fills in and sees, not the test code around it,
@@ -107,7 +115,7 @@ function testsIn(
     const body = lastFunctionBody(call);
     if (!kind || title === undefined || !body) return [];
     if (kind === "describe") return testsIn(body, [...headings, title], scope);
-    const heading = [...headings, title].join(HEADING_SEPARATOR);
+    const heading = asSentence([...headings, title].join(HEADING_SEPARATOR));
     const steps = stepsIn(body, scope, 0).map((step) => `- ${step}`);
     return [[heading, ...steps].join("\n")];
   });
@@ -202,7 +210,7 @@ function stepsOfExpression(
   const expected = expectedSubject(unwrapped);
   if (expected) {
     const found = foundBy(expected, scope, depth);
-    return found ? [expectation(unwrapped, described(found))] : [];
+    return found ? [expectation(unwrapped, found)] : [];
   }
   const callee = unwrapped.callee;
   if (
@@ -211,8 +219,8 @@ function stepsOfExpression(
   ) {
     const action = callee.property.name;
     const found = foundBy(callee.object, scope, depth);
-    if (found && PRESSES.has(action)) return [`presses ${described(found)}`];
-    if (found && FILLS_IN.has(action)) return [`fills in ${described(found)}`];
+    if (found && PRESSES.has(action)) return [sentence("Press", found)];
+    if (found && FILLS_IN.has(action)) return [sentence("Fill in", found)];
     return [];
   }
   const helper = helperCalled(unwrapped, scope, depth);
@@ -223,16 +231,16 @@ function stepsOfExpression(
   const handed = unwrapped.arguments
     .map((argument) => foundBy(argument, scope, depth))
     .find((found) => found !== undefined);
-  return helper && handed ? [`presses ${described(handed)}`] : [];
+  return helper && handed ? [sentence("Press", handed)] : [];
 }
 
-function expectation(assertion: CallExpression, subject: string): string {
+function expectation(assertion: CallExpression, found: Found): string {
   const callee = assertion.callee;
   if (
     callee.type !== "MemberExpression" ||
     callee.property.type !== "Identifier"
   ) {
-    return `sees ${subject}`;
+    return sentence("The site shows", found);
   }
   const matcher = callee.property.name;
   const negated =
@@ -245,10 +253,13 @@ function expectation(assertion: CallExpression, subject: string): string {
     (matcher === "toHaveLength" &&
       expectedLength?.type === "NumericLiteral" &&
       expectedLength.value === 0);
-  if (absent) return `doesn't see ${subject}`;
+  if (absent) return sentence("The site doesn't show", found);
   const states = STATE_MATCHERS[matcher];
-  if (states) return `sees ${subject}, ${negated ? states[1] : states[0]}`;
-  return `sees ${subject}`;
+  if (states) {
+    const state = negated ? states[1] : states[0];
+    return `${capitalized(described(found))} ${state}.`;
+  }
+  return sentence("The site shows", found);
 }
 
 function expectedSubject(call: CallExpression): Node | undefined {
@@ -406,6 +417,24 @@ function plainWords(pattern: string): string | undefined {
   return PATTERN_SYNTAX.test(words) ? undefined : words;
 }
 
+/** Each step reads as a sentence a person could say, so an answer that repeats one still reads well. */
+function sentence(start: string, found: Found): string {
+  const thing = described(found);
+  const stop = found.role || !ENDS_A_SENTENCE.test(found.name) ? "." : "";
+  return `${start} ${thing}${stop}`;
+}
+
 function described({ role, name }: Found): string {
-  return role ? `the ${role} "${name}"` : `"${name}"`;
+  if (!role) return `"${name}"`;
+  return `the "${name}" ${VISITOR_WORDS[role] ?? role}`;
+}
+
+/** Answers repeat test names word for word, so each heading reads as a sentence. */
+function asSentence(text: string): string {
+  const stop = ENDS_A_SENTENCE.test(text) ? "" : ".";
+  return `${capitalized(text)}${stop}`;
+}
+
+function capitalized(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }

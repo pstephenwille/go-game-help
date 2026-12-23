@@ -17,7 +17,7 @@ test("a friend sees the Board Size before accepting", async () => {});
 `);
 
       expect(digest).toBe(
-        "a Challenge is 19×19 unless the Player chooses another size\n\na friend sees the Board Size before accepting",
+        "A Challenge is 19×19 unless the Player chooses another size.\n\nA friend sees the Board Size before accepting.",
       );
     });
 
@@ -31,7 +31,7 @@ describe("In a real Game", () => {
 `);
 
       expect(digest).toBe(
-        "In a real Game › White's answer to Black's proposal › can dispute it",
+        "In a real Game › White's answer to Black's proposal › can dispute it.",
       );
     });
   });
@@ -46,7 +46,7 @@ test("challenging a friend gives a link", async () => {
 `);
 
       expect(digest).toBe(
-        'challenging a friend gives a link\n- presses the button "Challenge a friend"\n- presses "13×13"',
+        'Challenging a friend gives a link.\n- Press the "Challenge a friend" button.\n- Press "13×13".',
       );
     });
 
@@ -57,7 +57,7 @@ test("a Player signs in", async () => {
 });
 `);
 
-      expect(digest).toBe('a Player signs in\n- fills in "Email"');
+      expect(digest).toBe('A Player signs in.\n- Fill in "Email".');
     });
   });
 
@@ -72,7 +72,7 @@ test("challenging a friend gives a link", async () => {
 `);
 
       expect(digest).toBe(
-        'challenging a friend gives a link\n- sees "Link for your friend"\n- sees "A 9×9 Game"\n- sees the button "Accept"',
+        'Challenging a friend gives a link.\n- The site shows "Link for your friend".\n- The site shows "A 9×9 Game".\n- The site shows the "Accept" button.',
       );
     });
 
@@ -88,12 +88,12 @@ const point = (column, row, state) =>
 test("a Black Stone cannot be chosen as dead in practice", async () => {
   await passButton().click();
   await point(5, 5, "black stone").click();
-  await expectText("Only the other Player's Stones can be marked dead.");
+  await expectText("Only your Opponent's Stones can be marked dead.");
 });
 `);
 
       expect(digest).toBe(
-        'a Black Stone cannot be chosen as dead in practice\n- presses the button "Pass"\n- presses the button "Column 5, row 5, black stone"\n- sees "Only the other Player\'s Stones can be marked dead."',
+        'A Black Stone cannot be chosen as dead in practice.\n- Press the "Pass" button.\n- Press the "Column 5, row 5, black stone" button.\n- The site shows "Only your Opponent\'s Stones can be marked dead."',
       );
     });
 
@@ -111,7 +111,7 @@ test("two Players play", async () => {
 `);
 
       expect(digest).toBe(
-        'two Players play\n- presses the button "Column 5, row 5, empty"\n- sees "It\'s your turn."\n- sees "against Ada.Lovelace."',
+        'Two Players play.\n- Press the "Column 5, row 5, empty" button.\n- The site shows "It\'s your turn."\n- The site shows "against Ada.Lovelace."',
       );
     });
 
@@ -122,7 +122,9 @@ test("after both pass", async () => {
 });
 `);
 
-      expect(digest).toBe('after both pass\n- sees "Both sides passed"');
+      expect(digest).toBe(
+        'After both pass.\n- The site shows "Both sides passed".',
+      );
     });
   });
 
@@ -142,14 +144,35 @@ test("choosing a size", async () => {
 
       expect(digest).toBe(
         [
-          "choosing a size",
-          '- doesn\'t see "Saved."',
-          '- doesn\'t see the button "Undo"',
-          '- doesn\'t see the button "stone"',
-          '- sees the button "Start over", disabled',
-          '- sees the button "Score", enabled',
-          '- sees the radio "19×19", chosen',
-          '- sees the radio "9×9", not chosen',
+          "Choosing a size.",
+          '- The site doesn\'t show "Saved."',
+          '- The site doesn\'t show the "Undo" button.',
+          '- The site doesn\'t show the "stone" button.',
+          '- The "Start over" button is disabled.',
+          '- The "Score" button is enabled.',
+          '- The "19×19" option is chosen.',
+          '- The "9×9" option isn\'t chosen.',
+        ].join("\n"),
+      );
+    });
+  });
+
+  describe("the words it uses for each kind of thing", () => {
+    test("are the ones a visitor would use", () => {
+      const digest = digestOf(`
+test("filling in a Profile", async () => {
+  await page.getByRole("textbox", { name: "Player Name" }).fill(name);
+  await expect.element(page.getByRole("alertdialog", { name: "Resign?" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Help" }).click();
+});
+`);
+
+      expect(digest).toBe(
+        [
+          "Filling in a Profile.",
+          '- Fill in the "Player Name" field.',
+          '- The site shows the "Resign?" dialog.',
+          '- Press the "Help" menu item.',
         ].join("\n"),
       );
     });
@@ -168,7 +191,7 @@ test("a Player chooses a smaller Board", async () => {
 });
 `);
 
-      expect(digest).toBe("a Player chooses a smaller Board");
+      expect(digest).toBe("A Player chooses a smaller Board.");
     });
   });
 
@@ -185,7 +208,7 @@ test("placing a Stone", async () => {
 `);
 
     expect(digest).toBe(
-      'placing a Stone\n- presses the button "Column 5, row 5, empty"',
+      'Placing a Stone.\n- Press the "Column 5, row 5, empty" button.',
     );
   });
 
@@ -200,7 +223,7 @@ test("touching a Point previews a Stone", async () => {
 `);
 
     expect(digest).toBe(
-      'touching a Point previews a Stone\n- presses the button "Column 5, row 5, empty"',
+      'Touching a Point previews a Stone.\n- Press the "Column 5, row 5, empty" button.',
     );
   });
 
@@ -230,7 +253,7 @@ test("a visitor places a Stone", async () => {
     expect(digestedSiteTests([board, landing])).toEqual([
       {
         path: "test/landing.test.tsx",
-        text: 'a visitor places a Stone\n- presses the button "Column 5, row 5, empty"',
+        text: 'A visitor places a Stone.\n- Press the "Column 5, row 5, empty" button.',
       },
     ]);
   });

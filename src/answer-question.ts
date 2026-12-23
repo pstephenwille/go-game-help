@@ -94,17 +94,22 @@ export async function answerQuestion(
   if (reply.stop_reason === "refusal") {
     return { text: DECLINE_REPLY, uncitedClaims: [], usage: reply.usage };
   }
+  if (reply.stop_reason !== "end_turn") {
+    throw new Error(
+      `The answer stopped with ${reply.stop_reason}, so it is not shown`,
+    );
+  }
   const textBlocks = reply.content.filter(
     (block): block is Anthropic.TextBlock => block.type === "text",
   );
+  const text = asPlainText(textBlocks.map((block) => block.text).join(""));
+  if (text === "") {
+    throw new Error("The answer has no text, so it is not shown");
+  }
   const uncitedClaims = textBlocks
     .filter((block) => !block.citations?.length && isClaim(block.text))
     .map((block) => block.text.trim());
-  return {
-    text: asPlainText(textBlocks.map((block) => block.text).join("")),
-    uncitedClaims,
-    usage: reply.usage,
-  };
+  return { text, uncitedClaims, usage: reply.usage };
 }
 
 export function conversationOf(
