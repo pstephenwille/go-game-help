@@ -5,13 +5,14 @@ export const NAMES_ITS_SOURCES =
   /\b(tests?|documents?|glossar(y|ies)|files?)\b/i;
 
 const CODE_SYNTAX =
-  /\bawait\b|\bgetBy\w+\(|\.\w+\(\)|=>|\b(const|let|import|export)\s/;
+  /\bawait\b|\bgetBy\w+\(|\.\w+\(\)|=>|\b(const|let)\s+\w+\s*=|\b(import|export)\s+(\{|\*|type\b|default\b)/;
 const CAMEL_CASE_NAME = /\b[a-z]+[A-Z]\w*/g;
 
 /**
  * Calls, arrow functions, declarations and camelCase names are signs of code
- * quoted from the site's tests. A name the question itself asks about, such as
- * useMakeMove, may be repeated in the answer that declines it.
+ * quoted from the site's tests. A keyword alone is not, since "let you" is
+ * English. A name the question itself asks about, such as useMakeMove, may be
+ * repeated in the answer that declines it.
  */
 export function quotesCode(question: string): RegExp {
   const askedNames = question.match(CAMEL_CASE_NAME) ?? [];
