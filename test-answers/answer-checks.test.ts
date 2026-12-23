@@ -268,7 +268,7 @@ describe("Follow-up questions", () => {
         check: howTo(
           [],
           [
-            /Menu\W[^.]{0,60}Challenge a friend|(?<!(\bnot|n't)\b[^.]{0,40})Challenge a friend(?![^.]{0,30}\bnot\b)[^.]{0,30}\bmenu\b/i,
+            /Menu\W[^.]{0,20}\b(then|tap|press|choose|open)\b[^.]{0,20}Challenge a friend|(?<!(\bnot|n't)\b[^.]{0,40})Challenge a friend(?![^.]{0,30}(\bnot\b|n't\b))[^.]{0,30}\bmenu\b/i,
           ],
         ),
       },
