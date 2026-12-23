@@ -40,6 +40,7 @@ const VISITOR_WORDS: Record<string, string> = {
   textbox: "field",
   alertdialog: "dialog",
   menuitem: "menu item",
+  columnheader: "column heading",
 };
 const ENDS_A_SENTENCE = /[.!?…]"?$/;
 
