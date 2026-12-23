@@ -7,7 +7,6 @@ export interface AnsweredQuestion extends AnswerLabels {
   question: string;
   earlierQuestions: string[];
   answer: string;
-  uncitedClaims: string[];
   model: string;
 }
 

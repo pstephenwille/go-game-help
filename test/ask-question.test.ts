@@ -56,7 +56,6 @@ function helpAnswering(text: string) {
         earlierSent.push(earlier);
         return {
           text,
-          uncitedClaims: ["Press Cancel Challenge on Your Games."],
           usage: NO_USAGE,
           labels: CHECKED_AS_SITE,
         };
@@ -252,7 +251,7 @@ describe("A follow-up question", () => {
 });
 
 describe("Help keeps the questions it is asked", () => {
-  test("an answered question is kept with the answer shown, the check's labels, the uncited claims and the model", async () => {
+  test("an answered question is kept with the answer shown, the check's labels and the model", async () => {
     const { app, kept } = helpAnswering("Press Cancel Challenge on Your Games.");
 
     await askQuestion(app, { question: "Can I take back a challenge?" });
@@ -264,7 +263,6 @@ describe("Help keeps the questions it is asked", () => {
         earlierQuestions: [],
         answer: "Press Cancel Challenge on Your Games.",
         ...CHECKED_AS_SITE,
-        uncitedClaims: ["Press Cancel Challenge on Your Games."],
         model: HELP_MODEL.id,
       },
     ]);

@@ -7,7 +7,7 @@ import { createApp, type Help } from "../app.ts";
 import { claudeModel } from "../claude-model.ts";
 import { dailyLimited } from "../daily-limit.ts";
 import { DailyQuestionStore } from "../daily-question-store.ts";
-import { readGlossaries, toCitableDocument } from "../help-sources.ts";
+import { readGlossaries, toSourceDocument } from "../help-sources.ts";
 import { MonthlySpendStore } from "../monthly-spend-store.ts";
 import { QuestionLogStore } from "../question-log-store.ts";
 import { scopeChecked } from "../scope-check.ts";
@@ -35,7 +35,7 @@ let loadedSources: { documents: Promise<Anthropic.DocumentBlockParam[]>; loadedA
 
 async function loadSources(): Promise<Anthropic.DocumentBlockParam[]> {
   const siteTests = await readSiteTestsFromBucket(sourcesBucket, sourcesBucketName);
-  return [...readGlossaries(bundleFolder), ...digestedSiteTests(siteTests)].map((source) => toCitableDocument(source.path, source.text));
+  return [...readGlossaries(bundleFolder), ...digestedSiteTests(siteTests)].map((source) => toSourceDocument(source.path, source.text));
 }
 
 function helpSources(): Promise<Anthropic.DocumentBlockParam[]> {

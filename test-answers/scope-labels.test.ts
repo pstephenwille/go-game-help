@@ -46,7 +46,6 @@ function answering(answer: string): Help {
   return {
     ask: async () => ({
       text: answer,
-      uncitedClaims: [],
       usage: { input_tokens: 0, output_tokens: 0 },
     }),
   } as unknown as Help;

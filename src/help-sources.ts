@@ -20,8 +20,11 @@ export function isLearnedFrom(siteTestPath: string): boolean {
 }
 const PASSAGE_BREAK = /\n\s*\n/;
 
-/** Custom content documents are cited by whole block, so one passage is one glossary entry or one test. */
-export function toCitableDocument(title: string, text: string): Anthropic.DocumentBlockParam {
+/**
+ * Citations stay off: with them on, Help copied source sentences beside its own explanation (go-game-domain ADR 0017).
+ * One passage is one glossary entry or one test.
+ */
+export function toSourceDocument(title: string, text: string): Anthropic.DocumentBlockParam {
   const passages = text
     .split(PASSAGE_BREAK)
     .map((passage) => passage.trim())
@@ -31,7 +34,6 @@ export function toCitableDocument(title: string, text: string): Anthropic.Docume
     type: "document",
     source: { type: "content", content: passages },
     title,
-    citations: { enabled: true },
   };
 }
 

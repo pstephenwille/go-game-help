@@ -13,7 +13,7 @@ const CHECKING_USAGE = { input_tokens: 600, output_tokens: 20 };
 function helpAnswering(text: string): Help {
   return {
     async ask(): Promise<HelpAnswer> {
-      return { text, uncitedClaims: [], usage: ANSWERING_USAGE };
+      return { text, usage: ANSWERING_USAGE };
     },
   };
 }
@@ -177,7 +177,6 @@ describe("A follow-up question being checked", () => {
         earlierSent.push(earlier);
         return {
           text: "Press Menu.",
-          uncitedClaims: [],
           usage: ANSWERING_USAGE,
         };
       },

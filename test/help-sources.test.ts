@@ -2,20 +2,25 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { readGlossaries, readSiteTests, toCitableDocument } from "../src/help-sources.ts";
+import { readGlossaries, readSiteTests, toSourceDocument } from "../src/help-sources.ts";
 
 describe("A source file given to the model", () => {
   const glossaryEntries = ["**Komi**:\nThe amount added to White's score at Game End.", "**Pass**:\nA Move that places no Stone."];
 
-  test("becomes one citable document, titled with its path", () => {
-    const document = toCitableDocument("GLOSSARY.md", glossaryEntries.join("\n\n"));
+  test("becomes one document, titled with its path", () => {
+    const document = toSourceDocument("GLOSSARY.md", glossaryEntries.join("\n\n"));
 
     expect(document.title).toBe("GLOSSARY.md");
-    expect(document.citations).toEqual({ enabled: true });
   });
 
-  test("is split into passages at blank lines, so each entry or test can be cited alone", () => {
-    const document = toCitableDocument("GLOSSARY.md", `${glossaryEntries.join("\n\n")}\n\n\n`);
+  test("doesn't ask the model to cite it, since citing makes Help copy sentences instead of explaining them", () => {
+    const document = toSourceDocument("GLOSSARY.md", glossaryEntries.join("\n\n"));
+
+    expect(document.citations).toBeUndefined();
+  });
+
+  test("is split into passages at blank lines, so each entry or test stands alone", () => {
+    const document = toSourceDocument("GLOSSARY.md", `${glossaryEntries.join("\n\n")}\n\n\n`);
 
     expect(document.source).toEqual({
       type: "content",

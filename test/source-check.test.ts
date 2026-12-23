@@ -15,7 +15,7 @@ function helpAnsweringInTurn(...texts: string[]) {
     async ask(question): Promise<HelpAnswer> {
       asked.push(question);
       const text = texts[Math.min(asked.length, texts.length) - 1];
-      return { text, uncitedClaims: [], usage: USAGE };
+      return { text, usage: USAGE };
     },
   };
   return { help, asked };
@@ -96,13 +96,37 @@ describe("An answer is checked for naming or quoting where Help's knowledge come
     expect(answer.text).toBe(NAMING_ITS_SOURCES);
   });
 
+  describe("when the first answer took a while", () => {
+    function clockAfterFirstAnswer(milliseconds: number): () => number {
+      const times = [0, milliseconds];
+      return () => times.shift() ?? milliseconds;
+    }
+
+    test("it is shown as it is after more than 10 seconds, since a second ask could time out and show nothing", async () => {
+      const { help, asked } = helpAnsweringInTurn(NAMING_ITS_SOURCES, PLAIN);
+
+      const answer = await sourcesUnrevealed(help, clockAfterFirstAnswer(10_001)).ask(QUESTION, ASKER);
+
+      expect(answer.text).toBe(NAMING_ITS_SOURCES);
+      expect(asked).toHaveLength(1);
+    });
+
+    test("it is still asked again at 10 seconds", async () => {
+      const { help } = helpAnsweringInTurn(NAMING_ITS_SOURCES, PLAIN);
+
+      const answer = await sourcesUnrevealed(help, clockAfterFirstAnswer(10_000)).ask(QUESTION, ASKER);
+
+      expect(answer.text).toBe(PLAIN);
+    });
+  });
+
   test("a follow-up is asked again with its earlier answers", async () => {
     const earlierSent: unknown[] = [];
     const earlier = [{ question: "How do I sign in?", answer: "Press Sign in." }];
     const help: Help = {
       async ask(_question, _asker, sent): Promise<HelpAnswer> {
         earlierSent.push(sent);
-        return { text: NAMING_ITS_SOURCES, uncitedClaims: [], usage: USAGE };
+        return { text: NAMING_ITS_SOURCES, usage: USAGE };
       },
     };
 

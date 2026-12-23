@@ -38,7 +38,6 @@ function helpAnswering() {
         asked.push(question);
         return {
           text: "An answer.",
-          uncitedClaims: [],
           usage: { input_tokens: 0, output_tokens: 0 },
         };
       },
@@ -118,7 +117,6 @@ describe("A follow-up question under the daily limit", () => {
         earlierSent.push(earlier);
         return {
           text: "An answer.",
-          uncitedClaims: [],
           usage: { input_tokens: 0, output_tokens: 0 },
         };
       },
