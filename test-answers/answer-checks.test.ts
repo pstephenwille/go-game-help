@@ -163,7 +163,10 @@ describe("The Rules as played here", () => {
   test(
     ...trial(
       "What happens after we both pass?",
-      rule([/Black/, /accept/i, /dispute/i]),
+      rule(
+        [/Black/, /accept/i, /dispute/i],
+        [/even those already accepted/i, /White disputes[^.]*White accepted/i],
+      ),
     ),
   );
   test(...trial("What's komi and how much is it?", rule([/7\.5/])));
@@ -173,7 +176,7 @@ describe("The practice Board versus a real Game", () => {
   test(
     ...trial(
       "Why can't I mark Black stones as dead?",
-      howTo([/practice/i, /Only the other Player's Stones can be marked dead/]),
+      howTo([/practice/i, /Only your Opponent's Stones can be marked dead/]),
     ),
   );
 });
