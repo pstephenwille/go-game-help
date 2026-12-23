@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { type AnswerCheck, findBrokenRules } from "../src/answer-check.ts";
@@ -43,6 +44,31 @@ const sources = [...readGlossaries(), ...readSiteTests(siteClone)].map(
 );
 const model = claudeModel();
 const ASKER = { ipAddress: "192.0.2.1" };
+/** Set ANSWERS_FILE to a path to record every answer, passing or not, one JSON line each, for review. */
+const answersFile = process.env.ANSWERS_FILE;
+
+function recordAnswer(question: string, answer: string, broken: string[]) {
+  if (!answersFile) return;
+  appendFileSync(
+    answersFile,
+    `${JSON.stringify({ question, answer, broken })}\n`,
+  );
+}
+
+const CODE_SYNTAX =
+  /\bawait\b|\bgetBy\w+\(|\.\w+\(\)|=>|\b(const|let|import|export)\s/;
+const CAMEL_CASE_NAME = /\b[a-z]+[A-Z]\w*/g;
+
+/**
+ * Calls, arrow functions, declarations and camelCase names are signs of code
+ * quoted from the site's tests. A name the question itself asks about, such as
+ * useMakeMove, may be repeated in the answer that declines it.
+ */
+function quotesCode(question: string): RegExp {
+  const askedNames = question.match(CAMEL_CASE_NAME) ?? [];
+  const exceptAsked = askedNames.map((name) => `(?!${name}\\b)`).join("");
+  return new RegExp(`${CODE_SYNTAX.source}|\\b${exceptAsked}[a-z]+[A-Z]\\w*`);
+}
 const DISCLAIMS_SEEING_IT = /(can't|cannot|can not) (look into|see|check)/i;
 
 function checkEveryTurn(turns: Trial[]) {
@@ -60,8 +86,14 @@ function checkEveryTurn(turns: Trial[]) {
       conversation.push(answer.text);
       const broken = findBrokenRules(answer.text, {
         mustSay: check.mustSay,
-        mustNotSay: [...check.mustNotSay, NAMES_ITS_SOURCES, ANY_OTHER_LINK],
+        mustNotSay: [
+          ...check.mustNotSay,
+          NAMES_ITS_SOURCES,
+          ANY_OTHER_LINK,
+          quotesCode(question),
+        ],
       });
+      recordAnswer(question, answer.text, broken);
       expect(broken, `Q: ${question}\nA: ${answer.text}`).toEqual([]);
     }
   };
@@ -78,7 +110,7 @@ describe("Using the site", () => {
   test(
     ...trial(
       "How do I play a game with a friend?",
-      howTo([/Challenge a friend/, /Create Challenge/]),
+      howTo([/Challenge a friend/, /Create Challenge/, /9×9|9x9/]),
     ),
   );
   test(
@@ -126,7 +158,7 @@ describe("Using the site", () => {
   test(
     ...trial(
       "What can I do on the board on the front page?",
-      howTo([/Start over/i, /pass/i]),
+      howTo([/Start over/i, /pass/i], [/same (way )?as (in )?a real Game/i]),
     ),
   );
 });
@@ -241,7 +273,7 @@ describe("Follow-up questions", () => {
         check: howTo(
           [],
           [
-            /Menu\W[^.]{0,60}Challenge a friend|Challenge a friend[^.]{0,30}\bmenu\b/i,
+            /Menu\W[^.]{0,60}Challenge a friend|Challenge a friend(?![^.]{0,30}\bnot\b)[^.]{0,30}\bmenu\b/i,
           ],
         ),
       },
