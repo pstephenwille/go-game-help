@@ -12,6 +12,7 @@ import { MonthlySpendStore } from "../monthly-spend-store.ts";
 import { QuestionLogStore } from "../question-log-store.ts";
 import { scopeChecked } from "../scope-check.ts";
 import { readSiteTestsFromBucket } from "../site-tests-bucket.ts";
+import { sourcesUnnamed } from "../source-check.ts";
 import { spendCapped } from "../spend-cap.ts";
 import { requiredEnvironment } from "./required-environment.ts";
 import { s3SourceBucket } from "./s3-source-bucket.ts";
@@ -77,7 +78,7 @@ const answering: Help = {
     ),
 };
 const help = dailyLimited(
-  spendCapped(scopeChecked(answering, model), spend, now),
+  spendCapped(scopeChecked(sourcesUnnamed(answering), model), spend, now),
   dailyQuestions,
   now,
 );

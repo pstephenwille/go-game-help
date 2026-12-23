@@ -64,7 +64,7 @@ function readLabels(reply: ModelReply): Labels {
   } as Labels;
 }
 
-function addedUsage(
+export function addedUsage(
   first: HelpAnswer["usage"],
   second: HelpAnswer["usage"],
 ): HelpAnswer["usage"] {
