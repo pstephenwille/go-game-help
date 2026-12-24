@@ -32,7 +32,7 @@
     "@babel/parser": "8.1.9",
     "@babel/types": "8.1.8",
     "@biomejs/biome": "2.6.10",
-    "@pstephenwille/go-game-domain": "0.21.2",
+    "@pstephenwille/go-game-domain": "0.23.0",
     "@types/aws-lambda": "8.10.164",
     "@types/node": "24.19.4",
     "ajv": "8.20.0",
