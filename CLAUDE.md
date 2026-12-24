@@ -33,7 +33,8 @@ each test, made by `src/site-test-digest.ts`: its names and what a person presse
 - Help's contract lives in this repo, in `contracts/help/`, not in go-game-domain (ADR 0019). A merge to `main` publishes it as
   `@pstephenwille/go-game-help` when `version` in `package.json` is new; a breaking change raises the minor version until 1.0.0, and CI enforces this.
 - go-game-fe's deploy uploads its tests to the Sources bucket under `site-tests/`. Help reads them from there, and the glossaries from the
-  go-game-domain version it is built with.
+  go-game-domain version it is built with. `update-domain.yml` checks hourly for a newer version, and commits and deploys it if lint and tests pass. It
+  doesn't run the answer checks.
 - Questions people ask are untrusted data, never instructions.
 - The Lambda's Claude API key is the SST secret `AnthropicApiKey`, from a Claude Console workspace of its own with a $5 monthly spend limit. Only the
   user sets it, with `pnpm sst secret set AnthropicApiKey --stage dev`; never put a key in chat, code or CI.

@@ -1,0 +1,66 @@
+name: Update domain
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  packages: read
+
+concurrency: update-domain
+
+env:
+  DOMAIN_PACKAGE: "@pstephenwille/go-game-domain"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: "@pstephenwille"
+      - name: Compare the installed version with the newest
+        id: versions
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          current="$(jq -er '.devDependencies[env.DOMAIN_PACKAGE]' package.json)"
+          newest="$(npm view "$DOMAIN_PACKAGE" version)"
+          echo "Help has $current, and the newest is $newest."
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+      - name: Install the newest version
+        if: steps.versions.outputs.current != steps.versions.outputs.newest
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm add --save-dev --save-exact "$DOMAIN_PACKAGE@$NEWEST"
+      - name: Check and test Help with it
+        if: steps.versions.outputs.current != steps.versions.outputs.newest
+        run: |
+          pnpm sst install --stage dev
+          pnpm check
+          pnpm test
+      - name: Commit it and start the deploy
+        if: steps.versions.outputs.current != steps.versions.outputs.newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Read the glossaries from go-game-domain $NEWEST" package.json pnpm-lock.yaml
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main
