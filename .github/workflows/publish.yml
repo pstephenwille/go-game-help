@@ -32,3 +32,8 @@ jobs:
             echo "$output" >&2
             exit 1
           fi
+      - name: Have the repos that install it upgrade
+        uses: pstephenwille/go-game-org-ai/actions/start-package-upgrades@main
+        with:
+          token: ${{ secrets.GO_GAME_CI_ACTIONS }}
+          repos: go-game-fe
