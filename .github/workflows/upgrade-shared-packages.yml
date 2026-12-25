@@ -17,6 +17,12 @@ jobs:
   upgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.1.0
+        ports: [8000:8000]
+    env:
+      DYNAMODB_LOCAL_ENDPOINT: http://localhost:8000
     steps:
       - uses: pstephenwille/go-game-org-ai/actions/upgrade-shared-packages@main
         with:
