@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-role_name="github-go-game-help"
-boundary_name="go-game-help-boundary"
-bounded_role_prefixes=("go-game-help-")
-repository="pstephenwille/go-game-help"
+role_name="github-go-game-help-bot"
+boundary_name="go-game-help-bot-boundary"
+bounded_role_prefixes=("go-game-help-bot-")
+repository="pstephenwille/go-game-help-bot"
 directory="$(dirname "${BASH_SOURCE[0]}")"
 account_id="$(aws sts get-caller-identity --query Account --output text)"
 

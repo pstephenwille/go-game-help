@@ -7,7 +7,7 @@ const FUNCTION_DEFAULTS = {
   runtime: "nodejs24.x",
 } as const;
 /** Created by infra/aws-account/create-deploy-role.sh; the deploy role may create only roles bound by it. */
-const PERMISSIONS_BOUNDARY = "go-game-help-boundary";
+const PERMISSIONS_BOUNDARY = "go-game-help-bot-boundary";
 /** Answers take a few seconds; API Gateway gives up at 30. */
 const ANSWER_TIMEOUT = "29 seconds";
 /**
@@ -26,7 +26,7 @@ export default $config({
       throw new Error(`The only stage is ${SHARED_STAGE}, not ${input.stage}`);
     }
     return {
-      name: "go-game-help",
+      name: "go-game-help-bot",
       home: "aws",
       removal: "retain",
       providers: {
@@ -118,7 +118,7 @@ export default $config({
     };
     for (const [name, value] of Object.entries(published)) {
       new aws.ssm.Parameter(`Published-${name}`, {
-        name: `/go-game/${$app.stage}/help/${name}`,
+        name: `/go-game/${$app.stage}/help-bot/${name}`,
         type: "String",
         value,
       });

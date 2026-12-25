@@ -15,8 +15,8 @@
       ],
       "Resource": [
         "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/sst/*",
-        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help",
-        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help/*"
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help-bot",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help-bot/*"
       ]
     },
     {
@@ -29,7 +29,7 @@
       "Sid": "AppAndSstBuckets",
       "Effect": "Allow",
       "Action": "s3:*",
-      "Resource": ["arn:aws:s3:::go-game-help-*", "arn:aws:s3:::sst-state-*", "arn:aws:s3:::sst-asset-*"]
+      "Resource": ["arn:aws:s3:::go-game-help-bot-*", "arn:aws:s3:::sst-state-*", "arn:aws:s3:::sst-asset-*"]
     },
     {
       "Sid": "ListBuckets",
@@ -41,7 +41,10 @@
       "Sid": "AppResources",
       "Effect": "Allow",
       "Action": ["dynamodb:*", "lambda:*"],
-      "Resource": ["arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-*", "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:go-game-help-*"]
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-bot-*",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:go-game-help-bot-*"
+      ]
     },
     {
       "Sid": "FunctionTags",
@@ -67,16 +70,16 @@
         "iam:ListAttachedRolePolicies",
         "iam:ListInstanceProfilesForRole"
       ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/go-game-help-*"
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/go-game-help-bot-*"
     },
     {
       "Sid": "BoundedAppExecutionRoles",
       "Effect": "Allow",
       "Action": ["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy", "iam:PutRolePermissionsBoundary"],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/go-game-help-*",
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/go-game-help-bot-*",
       "Condition": {
         "StringEquals": {
-          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/go-game-help-boundary"
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/go-game-help-bot-boundary"
         }
       }
     },
