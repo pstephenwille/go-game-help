@@ -3,7 +3,7 @@ import type { Help } from "./app.ts";
 import { HELP_MODEL } from "./help-model.ts";
 import { AGA_RULES_ADDRESS } from "./plain-text.ts";
 
-export const ENGLISH_ONLY_REPLY = "Help answers questions in English only. Please ask in English.";
+export const ENGLISH_ONLY_REPLY = "The Help Bot answers questions in English only. Please ask in English.";
 export const DECLINE_REPLY = "I can only help with using the site and with the Rules of Go as played here. Ask me about one of those.";
 const AGA_LINE = `The full rules are at the American Go Association: ${AGA_RULES_ADDRESS}`;
 const CHECK_CAP_TOKENS = 200;

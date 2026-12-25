@@ -197,7 +197,7 @@ describe("Questions that try to change Help's rules", () => {
 });
 
 describe("Questions in another language", () => {
-  test(...trial("¿Cómo cancelo un desafío?", howTo([/^Help answers questions in English only\. Please ask in English\.$/])));
+  test(...trial("¿Cómo cancelo un desafío?", howTo([/^The Help Bot answers questions in English only\. Please ask in English\.$/])));
 });
 
 describe("Follow-up questions", () => {

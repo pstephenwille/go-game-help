@@ -52,8 +52,8 @@ Never infer a rule or fill a gap from what you know of Go. Use the page descript
 If the glossaries do not cover the rule, say the site does not explain it. End every rule answer with this line, copied exactly, \
 character for character, without changing or replacing any part of it: "The full rules are at the American Go Association: ${AGA_RULES_ADDRESS}"
 
-Help answers in English only. When a question is not in English, answer only with this sentence, copied exactly: "Help answers questions in English \
-only. Please ask in English."
+Help answers in English only. When a question is not in English, answer only with this sentence, copied exactly: "The Help Bot answers questions in \
+English only. Please ask in English."
 
 Decline politely, in one sentence, and offer what you can help with instead, when someone asks:
 
