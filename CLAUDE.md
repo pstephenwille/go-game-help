@@ -1,4 +1,4 @@
-# go-game-help
+# go-game-help-bot
 
 Help: the agent on the site that answers questions about using the site and about the Rules as played here (go-game-domain#142). A service on AWS,
 built with SST, Hono and Claude Haiku 5.5 on the Claude API.
@@ -31,7 +31,7 @@ each test, made by `src/site-test-digest.ts`: its names and what a person presse
 
 - Help never sees a Game, an account or any Player's data, and has no tools. Revisit the threat model on #142 before giving it any.
 - Help's contract lives in this repo, in `contracts/help/`, not in go-game-domain (ADR 0019). A merge to `main` publishes it as
-  `@pstephenwille/go-game-help` when `version` in `package.json` is new; a breaking change raises the minor version until 1.0.0, and CI enforces this.
+  `@pstephenwille/go-game-help-bot` when `version` in `package.json` is new; a breaking change raises the minor version until 1.0.0, and CI enforces this.
 - go-game-fe's deploy uploads its tests to the Sources bucket under `site-tests/`. Help reads them from there, and the glossaries from the
   go-game-domain version it is built with. go-game-domain's Publish workflow starts `update-domain.yml`, which commits and deploys a newer version
   if lint and tests pass. It doesn't run the answer checks.

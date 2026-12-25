@@ -5,13 +5,13 @@
       "Sid": "Tables",
       "Effect": "Allow",
       "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"],
-      "Resource": "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-*"
+      "Resource": "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/go-game-help-bot-*"
     },
     {
       "Sid": "SourcesBucket",
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:ListBucket"],
-      "Resource": ["arn:aws:s3:::go-game-help-*", "arn:aws:s3:::go-game-help-*/*"]
+      "Resource": ["arn:aws:s3:::go-game-help-bot-*", "arn:aws:s3:::go-game-help-bot-*/*"]
     },
     {
       "Sid": "Logs",

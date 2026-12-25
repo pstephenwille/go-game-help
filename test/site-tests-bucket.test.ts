@@ -19,7 +19,7 @@ describe("The site's tests, as go-game-fe's deploy uploaded them to Help's bucke
       "site-tests/e2e/two-players.spec.ts": 'test("two Players play a Game")',
     });
 
-    expect(await readSiteTestsFromBucket(bucket, "go-game-help-sources")).toEqual([
+    expect(await readSiteTestsFromBucket(bucket, "go-game-help-bot-sources")).toEqual([
       {
         path: "e2e/two-players.spec.ts",
         text: 'test("two Players play a Game")',
@@ -37,7 +37,7 @@ describe("The site's tests, as go-game-fe's deploy uploaded them to Help's bucke
       "notes/readme.txt": "unrelated",
     });
 
-    const sources = await readSiteTestsFromBucket(bucket, "go-game-help-sources");
+    const sources = await readSiteTestsFromBucket(bucket, "go-game-help-bot-sources");
 
     expect(sources.map((source) => source.path)).toEqual(["test/landing.test.tsx"]);
   });
@@ -48,14 +48,14 @@ describe("The site's tests, as go-game-fe's deploy uploaded them to Help's bucke
       "site-tests/test/help.test.tsx": 'const ANSWER = "Yes. On Your Games, press Cancel Challenge next to it.";',
     });
 
-    const sources = await readSiteTestsFromBucket(bucket, "go-game-help-sources");
+    const sources = await readSiteTestsFromBucket(bucket, "go-game-help-bot-sources");
 
     expect(sources.map((source) => source.path)).toEqual(["test/landing.test.tsx"]);
   });
 
   test("can't be read before go-game-fe has uploaded any, saying so", async () => {
-    const reading = readSiteTestsFromBucket(bucketHolding({}), "go-game-help-sources");
+    const reading = readSiteTestsFromBucket(bucketHolding({}), "go-game-help-bot-sources");
 
-    await expect(reading).rejects.toThrow("go-game-help-sources has no site tests under site-tests/: deploy go-game-fe to upload them");
+    await expect(reading).rejects.toThrow("go-game-help-bot-sources has no site tests under site-tests/: deploy go-game-fe to upload them");
   });
 });

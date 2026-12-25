@@ -1,5 +1,5 @@
 {
-  "name": "@pstephenwille/go-game-help",
+  "name": "@pstephenwille/go-game-help-bot",
   "version": "0.4.0",
   "description": "Help's contract: how the site asks Help a question (go-game-domain ADR 0019).",
   "type": "module",
@@ -9,7 +9,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pstephenwille/go-game-help.git"
+    "url": "git+https://github.com/pstephenwille/go-game-help-bot.git"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
