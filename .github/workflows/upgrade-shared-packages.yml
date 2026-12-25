@@ -9,15 +9,17 @@ permissions:
   contents: write
   issues: write
   packages: read
+  pull-requests: write
 
 concurrency: upgrade-shared-packages
 
 jobs:
   upgrade:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: pstephenwille/go-game-org-ai/actions/upgrade-shared-packages@main
         with:
           token: ${{ github.token }}
+          claude-api-key: ${{ secrets.UPGRADE_REPAIR_API_KEY }}
           release-workflow: deploy.yml
