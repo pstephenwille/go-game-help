@@ -29,6 +29,16 @@ describe("What an answer costs", () => {
     expect(costInMicrodollars(usage)).toBe(500 + 6_000 + 750);
   });
 
+  test("counts newly cached tokens toward the 100,000 that make a prompt long", () => {
+    const usage = {
+      input_tokens: 1_000,
+      cache_creation_input_tokens: 120_000,
+      output_tokens: 300,
+    };
+
+    expect(costInMicrodollars(usage)).toBe(500 + 75_000 + 750);
+  });
+
   test("counts tokens a reply leaves out as none", () => {
     expect(costInMicrodollars({ input_tokens: 10, output_tokens: 2 })).toBe(2);
   });
